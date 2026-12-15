@@ -3513,14 +3513,13 @@ body:has(.videoPlayerContainer-onTop) .media-bar-settings-button {
   #slides-container .misc-info,
   #slides-container .runTime,
   #slides-container .date {
-    font-size: calc(clamp(0.82rem, 0.61rem + 0.30vw, 1.35rem) * var(--media-bar-text-scale, 1));
+    font-size: calc(clamp(0.92rem, 0.72rem + 0.22vw, 1.35rem) * var(--media-bar-text-scale, 1));
   }
 
   #slides-container .genre {
-    font-size: calc(clamp(0.78rem, 0.58rem + 0.26vw, 1.2rem) * var(--media-bar-text-scale, 1));
+    font-size: calc(clamp(0.92rem, 0.72rem + 0.18vw, 1.2rem) * var(--media-bar-text-scale, 1));
   }
 
-  #slides-container .plot-container,
   #slides-container .plot {
     font-size: calc(clamp(0.85rem, 0.61rem + 0.32vw, 1.4rem) * var(--media-bar-text-scale, 1));
     line-height: 1.38;
@@ -3545,7 +3544,7 @@ body:has(.videoPlayerContainer-onTop) .media-bar-settings-button {
 }
 
 @media only screen and (min-width: 2000px) {
-  #slides-container .plot-container {
+  .plot-container {
     height: 17%;
   }
 }
