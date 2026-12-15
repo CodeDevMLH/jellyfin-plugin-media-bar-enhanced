@@ -3498,3 +3498,158 @@ body:has(.videoPlayerContainer-onTop) .media-bar-settings-button {
 .media-bar-progress-bar.paused .media-bar-progress-fill {
   animation-play-state: paused !important;
 }
+
+/*
+   Responsive Typography Scaling, automatically scales Media Bar text on larger displays
+   while respecting optional --media-bar-text-scale multiplier and keeping mobile intact
+ */
+#slides-container {
+  --media-bar-text-scale: 1;
+}
+
+@media only screen and (min-width: 1024px) {
+
+  #slides-container .info-container,
+  #slides-container .misc-info,
+  #slides-container .runTime,
+  #slides-container .date {
+    font-size: calc(clamp(0.82rem, 0.61rem + 0.30vw, 1.35rem) * var(--media-bar-text-scale, 1));
+  }
+
+  #slides-container .genre {
+    font-size: calc(clamp(0.78rem, 0.58rem + 0.26vw, 1.2rem) * var(--media-bar-text-scale, 1));
+  }
+
+  #slides-container .plot-container,
+  #slides-container .plot {
+    font-size: calc(clamp(0.85rem, 0.61rem + 0.32vw, 1.4rem) * var(--media-bar-text-scale, 1));
+    line-height: 1.38;
+  }
+
+  #slides-container .play-button,
+  #slides-container .trailer-button {
+    font-size: calc(clamp(0.88rem, 0.66rem + 0.26vw, 1.3rem) * var(--media-bar-text-scale, 1));
+    padding: 0.45em 0.95em;
+  }
+
+  #slides-container .detail-button,
+  #slides-container .favorite-button {
+    font-size: calc(clamp(0.88rem, 0.66rem + 0.26vw, 1.3rem) * var(--media-bar-text-scale, 1));
+    height: calc(clamp(38px, 2.4vw, 54px) * var(--media-bar-text-scale, 1));
+    width: calc(clamp(38px, 2.4vw, 54px) * var(--media-bar-text-scale, 1));
+  }
+
+  #slides-container .separator-icon {
+    font-size: calc(clamp(7px, 0.42vw, 11px) * var(--media-bar-text-scale, 1));
+  }
+}
+
+@media only screen and (min-width: 2000px) {
+  #slides-container .plot-container {
+    height: 17%;
+  }
+}
+
+/* Optional Movie / Series Poster Display */
+.poster-container {
+  display: none;
+}
+
+@media only screen and (min-width: 900px) {
+  #slides-container .slide.with-poster .logo-container {
+    display: none !important;
+  }
+
+  #slides-container .slide.with-poster .poster-container {
+    display: block;
+    position: absolute;
+    left: 4vw;
+    top: 52%;
+    transform: translateY(-50%);
+    width: clamp(180px, 16vw, 300px);
+    max-height: 70%;
+    aspect-ratio: 2 / 3;
+    z-index: 6;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+
+  #slides-container .slide.with-poster .poster-container .poster {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #slides-container .slide.with-poster .info-container,
+  #slides-container .slide.with-poster .genre,
+  #slides-container .slide.with-poster .plot-container,
+  #slides-container .slide.with-poster .button-container {
+    left: calc(4vw + clamp(180px, 16vw, 300px) + 2.5vw);
+  }
+
+  #slides-container .slide.with-poster .info-container {
+    top: calc(50% - 10vh);
+  }
+
+  #slides-container .slide.with-poster .genre {
+    top: calc(50% - 5.5vh);
+  }
+
+  #slides-container .slide.with-poster .plot-container {
+    top: calc(50% - 1vh);
+    height: auto;
+    max-height: 22%;
+  }
+
+  #slides-container .slide.with-poster .plot-container:not(.constrained-plot) {
+    width: calc(90% - clamp(180px, 16vw, 300px) - 2.5vw);
+  }
+
+  #slides-container .slide.with-poster .plot {
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+  }
+
+  #slides-container .slide.with-poster .button-container {
+    top: calc(50% + 8.5vh);
+  }
+
+  /* In split-screen trailer mode, keep left column uncluttered by showing the logo instead */
+  #slides-container.split-screen-trailer .slide.with-poster .logo-container {
+    display: flex !important;
+    left: 4vw;
+  }
+
+  #slides-container.split-screen-trailer .slide.with-poster .poster-container {
+    display: none;
+  }
+
+  #slides-container.split-screen-trailer .slide.with-poster .info-container,
+  #slides-container.split-screen-trailer .slide.with-poster .genre,
+  #slides-container.split-screen-trailer .slide.with-poster .plot-container,
+  #slides-container.split-screen-trailer .slide.with-poster .button-container {
+    left: 4vw;
+  }
+
+  #slides-container.split-screen-trailer .slide.with-poster .info-container {
+    top: calc(50% + 0vh);
+  }
+
+  #slides-container.split-screen-trailer .slide.with-poster .genre {
+    top: calc(50% + 4vh);
+  }
+
+  #slides-container.split-screen-trailer .slide.with-poster .plot-container {
+    top: calc(50% + 8vh);
+    height: 15%;
+  }
+
+  #slides-container.split-screen-trailer .slide.with-poster .button-container {
+    top: calc(50% + 17vh);
+  }
+}
