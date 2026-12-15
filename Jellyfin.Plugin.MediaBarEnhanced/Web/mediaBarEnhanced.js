@@ -30,7 +30,7 @@
   window.mediaBarEnhancedLoaded = true;
 
   // MARK: Version
-  const PLUGIN_VERSION = "3.12.0.0";
+  const PLUGIN_VERSION = "3.13.0.0";
 
   //Core Module Configuration
   const CONFIG = {
@@ -123,6 +123,9 @@
     syncPageBackdrop: false,
     randomizeBackdrops: false,
     pauseOnExternalPlayback: false,
+    pauseWhenScrolledOutOfView: false,
+    showPoster: false,
+    textScale: 100,
     useRecommendations: false,
     requireLogo: false,
     enableBottomGradient: true,
@@ -217,6 +220,10 @@
       pauseOnHoverDesc: 'Pause slide transitions and timer while hovering over the Media Bar (Note: active trailers already pause transitions if "Wait for trailer to end" is enabled).',
       pauseOnExternalPlaybackLabel: 'Pause on External Playback',
       pauseOnExternalPlaybackDesc: 'Pause slideshow and trailers when casting or playing media externally (e.g. MPV Shim, Chromecast).',
+      pauseWhenScrolledOutOfViewLabel: 'Pause When Scrolled Out of View',
+      pauseWhenScrolledOutOfViewDesc: 'Automatically pause trailer playback and slide rotation when scrolling down past the Media Bar.',
+      showPosterLabel: 'Show Movie / Series Poster',
+      showPosterDesc: 'Display the item\'s primary poster artwork inside the Media Bar slide.',
       toastMuted: 'Muted',
       toastUnmuted: 'Audio On',
       toastPaused: 'Slideshow Paused',
@@ -316,6 +323,10 @@
       pauseOnHoverDesc: 'Slideshow-Wechsel und Timer pausieren, während sich der Mauszeiger über der Media Bar befindet (Hinweis: Bei aktivem "Auf Trailer-Ende warten" wartet die Slideshow ohnehin auf laufende Videos).',
       pauseOnExternalPlaybackLabel: 'Bei externer Wiedergabe pausieren',
       pauseOnExternalPlaybackDesc: 'Slideshow und Trailer pausieren, wenn Medien extern wiedergegeben werden (z. B. MPV Shim, Cast).',
+      pauseWhenScrolledOutOfViewLabel: 'Beim Wegscrollen pausieren',
+      pauseWhenScrolledOutOfViewDesc: 'Trailer und Slideshow automatisch pausieren, wenn die Media Bar aus dem Sichtfeld gescrollt wird.',
+      showPosterLabel: 'Film-/Serien-Poster anzeigen',
+      showPosterDesc: 'Zeigt das Hauptposter (Cover) des Titels direkt in der Media Bar an.',
       toastMuted: 'Stumm geschaltet',
       toastUnmuted: 'Ton aktiviert',
       toastPaused: 'Diashow pausiert',
@@ -415,6 +426,10 @@
       pauseOnHoverDesc: 'Pausa las transiciones y el temporizador mientras el cursor está sobre la barra de medios (Nota: si "Esperar a que termine el tráiler" está activado, la presentación ya espera al vídeo en reproducción).',
       pauseOnExternalPlaybackLabel: 'Pausar en reproducción externa',
       pauseOnExternalPlaybackDesc: 'Pausa la presentación y los tráilers al transmitir contenido a un reproductor externo (p. ej. MPV Shim, Chromecast).',
+      pauseWhenScrolledOutOfViewLabel: 'Pausar al desplazarse fuera de vista',
+      pauseWhenScrolledOutOfViewDesc: 'Pausa automáticamente los tráilers y la presentación al desplazarse por debajo de la barra multimedia.',
+      showPosterLabel: 'Mostrar póster',
+      showPosterDesc: 'Muestra el póster principal de la película o serie en la barra multimedia.',
       toastMuted: 'Silenciado',
       toastUnmuted: 'Sonido activado',
       toastPaused: 'Diapositivas en pausa',
@@ -514,6 +529,10 @@
       pauseOnHoverDesc: 'Suspend les transitions et le minuteur lorsque la souris survole la barre multimédia (Remarque : si "Attendre la fin de la bande-annonce" est activé, le diaporama attend déjà la fin de la vidéo).',
       pauseOnExternalPlaybackLabel: 'Pause lors de lecture externe',
       pauseOnExternalPlaybackDesc: 'Suspend le diaporama et les bandes-annonces lors d\'une diffusion vers un lecteur externe (ex. MPV Shim, Chromecast).',
+      pauseWhenScrolledOutOfViewLabel: 'Pause hors de l\'écran',
+      pauseWhenScrolledOutOfViewDesc: 'Met automatiquement en pause les bandes-annonces et le diaporama lors du défilement vers le bas.',
+      showPosterLabel: 'Afficher l\'affiche',
+      showPosterDesc: 'Affiche la jaquette principale du film ou de la série dans la barre multimédia.',
       toastMuted: 'Muet',
       toastUnmuted: 'Son activé',
       toastPaused: 'Diaporama en pause',
@@ -613,6 +632,10 @@
       pauseOnHoverDesc: 'Mette in pausa le transizioni e il timer mentre il cursore è sopra la barra multimediale (Nota: se "Attendi fine trailer" è attivo, la presentazione attende già la fine del video).',
       pauseOnExternalPlaybackLabel: 'Pausa durante riproduzione esterna',
       pauseOnExternalPlaybackDesc: 'Mette in pausa la presentazione e i trailer durante la trasmissione su un lettore esterno (es. MPV Shim, Chromecast).',
+      pauseWhenScrolledOutOfViewLabel: 'Pausa fuori schermo',
+      pauseWhenScrolledOutOfViewDesc: 'Mette automaticamente in pausa i trailer e la presentazione quando si scorre oltre la barra multimediale.',
+      showPosterLabel: 'Mostra locandina',
+      showPosterDesc: 'Mostra la locandina principale del film o della serie nella barra multimediale.',
       toastMuted: 'Disattivato',
       toastUnmuted: 'Audio attivato',
       toastPaused: 'Presentazione in pausa',
@@ -643,6 +666,10 @@
       initialLoadComplete: false,
       isTransitioning: false,
       isPaused: false,
+      isHoverPaused: false,
+      isTabHidden: false,
+      isScrolledOut: false,
+      isRemotePlaying: false,
       currentSlideIndex: 0,
       focusedSlide: null,
       containerFocused: false,
@@ -874,6 +901,22 @@
       const locale = await LocalizationUtils.getCurrentLocale();
       await LocalizationUtils.loadTranslations(locale);
       console.log("🎬 Media Bar:", "Localization initialized for locale:", locale);
+
+      // Watch <html lang="..."> for asynchronous updates by Jellyfin Web after plugin init
+      if (!LocalizationUtils._langObserver) {
+        LocalizationUtils._langObserver = new MutationObserver(async () => {
+          const newLang = (document.documentElement.getAttribute("lang") || "").toLowerCase().trim();
+          if (newLang && newLang !== LocalizationUtils.cachedLocale) {
+            console.log("🎬 Media Bar:", "Detected HTML lang change:", LocalizationUtils.cachedLocale, "->", newLang);
+            LocalizationUtils.cachedLocale = newLang;
+            await LocalizationUtils.loadTranslations(newLang);
+          }
+        });
+        LocalizationUtils._langObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["lang"],
+        });
+      }
     } catch (error) {
       console.error("🎬 Media Bar:", "Error initializing localization:", error);
     }
@@ -1795,7 +1838,15 @@
         }
       }
 
-      // Fallback to server metadata language preference
+      // Browser navigator language fallback (prioritized over server metadata language so UI language isn't overridden by library metadata settings)
+      if (!locale) {
+        const navLang = navigator.language || navigator.userLanguage;
+        if (navLang) {
+          locale = navLang.toLowerCase();
+        }
+      }
+
+      // Final fallback to server metadata language preference only if navigator language is unavailable
       if (!locale && isUserLoggedIn() && STATE.jellyfinData && STATE.jellyfinData.accessToken && STATE.jellyfinData.accessToken !== "Not Found") {
         try {
           const configUrl = `${STATE.jellyfinData.serverAddress}/System/Configuration`;
@@ -1816,10 +1867,8 @@
         }
       }
 
-      // Browser navigator language fallback
       if (!locale) {
-        const navLang = navigator.language || navigator.userLanguage;
-        locale = navLang ? navLang.toLowerCase() : "en-us";
+        locale = "en-us";
       }
 
       // Convert 3-letter country codes to 2-letter if necessary
@@ -2102,26 +2151,49 @@
       if (STATE.slideshow.libraryIds) return STATE.slideshow.libraryIds;
 
       try {
-        const viewsUrl = `${STATE.jellyfinData.serverAddress}/Users/${STATE.jellyfinData.userId}/Views`;
-        const response = await fetch(viewsUrl, { headers: this.getAuthHeaders() });
-        if (!response.ok) throw new Error("Failed to fetch views");
-        const data = await response.json();
-        const views = data.Items || [];
-
         const map = {};
         const types = {};
-        views.forEach(view => {
-          if (view.Name && view.Id) {
-            map[view.Name.toLowerCase().trim()] = view.Id;
-            map[view.Id] = view.Id;
-            if (view.CollectionType) {
-              types[view.Id] = view.CollectionType.toLowerCase().trim();
+        const groupedViewTypes = {};
+        const addEntries = (items, trackGroupedViews = false) => {
+          (items || []).forEach(view => {
+            if (view && view.Id) {
+              if (view.Name) {
+                map[view.Name.toLowerCase().trim()] = view.Id;
+              }
+              map[view.Id] = view.Id;
+              if (view.CollectionType) {
+                const colType = view.CollectionType.toLowerCase().trim();
+                types[view.Id] = colType;
+                if (trackGroupedViews && view.Type === 'UserView') {
+                  groupedViewTypes[view.Id] = colType;
+                }
+              }
             }
+          });
+        };
+
+        // Fetch user views (always accessible, may contain grouped views)
+        const viewsUrl = `${STATE.jellyfinData.serverAddress}/Users/${STATE.jellyfinData.userId}/Views`;
+        const response = await fetch(viewsUrl, { headers: this.getAuthHeaders() });
+        if (response.ok) {
+          const data = await response.json();
+          addEntries(data.Items, true);
+        }
+
+        // Also fetch ungrouped CollectionFolders / MediaFolders so physical library IDs are always known
+        // even when a user has grouped libraries enabled in their Home settings.
+        try {
+          const cfUrl = `${STATE.jellyfinData.serverAddress}/Items?IncludeItemTypes=CollectionFolder&userId=${STATE.jellyfinData.userId}`;
+          const cfRes = await fetch(cfUrl, { headers: this.getAuthHeaders() });
+          if (cfRes.ok) {
+            const cfData = await cfRes.json();
+            addEntries(cfData.Items, false);
           }
-        });
+        } catch (e) { }
 
         STATE.slideshow.libraryIds = map;
         STATE.slideshow.libraryTypes = types;
+        STATE.slideshow.groupedViewTypes = groupedViewTypes;
         return map;
       } catch (e) {
         console.error("🎬 Media Bar:", "Error fetching user views for library filtering:", e);
@@ -2140,6 +2212,9 @@
 
         if (item.ParentId && libraryIds.includes(item.ParentId)) {
           item.MediaBarLibraryId = item.ParentId;
+          if (STATE.slideshow.libraryTypes && STATE.slideshow.libraryTypes[item.ParentId]) {
+            item.MediaBarLibraryType = STATE.slideshow.libraryTypes[item.ParentId];
+          }
           return item.MediaBarLibraryId;
         }
 
@@ -2150,10 +2225,20 @@
         }
 
         const ancestors = await response.json();
-        const libraryAncestor = (ancestors || []).find(ancestor => libraryIds.includes(ancestor.Id));
+
+        // Prefer the actual physical CollectionFolder ancestor so grouped user views never break library resolution
+        const collectionFolderAncestor = (ancestors || []).find(
+          ancestor => ancestor && (ancestor.Type === 'CollectionFolder' || ancestor.Type === 'UserView')
+        );
+        const libraryAncestor = collectionFolderAncestor || (ancestors || []).find(ancestor => libraryIds.includes(ancestor.Id));
 
         if (libraryAncestor) {
           item.MediaBarLibraryId = libraryAncestor.Id;
+          if (libraryAncestor.CollectionType) {
+            item.MediaBarLibraryType = libraryAncestor.CollectionType.toLowerCase().trim();
+          } else if (STATE.slideshow.libraryTypes && STATE.slideshow.libraryTypes[libraryAncestor.Id]) {
+            item.MediaBarLibraryType = STATE.slideshow.libraryTypes[libraryAncestor.Id];
+          }
           return item.MediaBarLibraryId;
         }
 
@@ -3133,6 +3218,25 @@
      * @returns {Promise<boolean>} Success status
      */
     async playItem(itemId) {
+      // 1. Prefer direct local playback via Jellyfin Web's playbackManager synchronously within the click gesture.
+      // This avoids WebSocket roundtrips and prevents iOS/WebKit mobile autoplay blocks on non-gesture playback.
+      try {
+        if (window.playbackManager && typeof window.playbackManager.play === 'function') {
+          const playOptions = {
+            ids: [itemId],
+          };
+          if (STATE.jellyfinData && STATE.jellyfinData.serverId) {
+            playOptions.serverId = STATE.jellyfinData.serverId;
+          }
+          console.log("🎬 Media Bar: Starting local playback via playbackManager for", itemId);
+          window.playbackManager.play(playOptions);
+          return true;
+        }
+      } catch (localError) {
+        console.warn("🎬 Media Bar: Local playbackManager.play failed, falling back to session command:", localError);
+      }
+
+      // 2. Fallback: send remote play command to current session
       try {
         const sessionId = await this.getSessionId();
         if (!sessionId) {
@@ -3827,7 +3931,8 @@
       if (!container) return;
 
       const currentHash = (window.location.hash || "").toLowerCase();
-      const isHome = (currentHash === "#/home.html" || currentHash === "#/home" || currentHash === "#!/home.html" || currentHash === "#!/home") &&
+      const baseHash = currentHash.split("?")[0];
+      const isHome = (baseHash === "#/home.html" || baseHash === "#/home" || baseHash === "#!/home.html" || baseHash === "#!/home") &&
         !document.body.classList.contains("dashboardDocument");
 
       const activeTab = document.querySelector(".emby-tab-button-active");
@@ -3868,6 +3973,9 @@
         }
 
         STATE.slideshow.isTransitioning = false;
+        STATE.slideshow.isHoverPaused = false;
+        STATE.slideshow.isScrolledOut = false;
+        STATE.slideshow.isRemotePlaying = isRemotePlaying;
 
         this.wasRemotePlaying = isRemotePlaying;
         if (isRemotePlaying) {
@@ -3877,15 +3985,22 @@
           SlideshowManager.stopAllPlayback();
         } else {
           if (STATE.slideshow.hasInitialized && STATE.slideshow.itemIds.length > 0) {
-            SlideshowManager.updateCurrentSlide(STATE.slideshow.currentSlideIndex);
+            Promise.resolve(SlideshowManager.updateCurrentSlide(STATE.slideshow.currentSlideIndex)).finally(() => {
+              if (typeof SlideshowManager.syncTimerState === 'function') {
+                SlideshowManager.syncTimerState();
+              }
+            });
           } else if (STATE.slideshow.slideInterval && !STATE.slideshow.isPaused) {
             SlideshowManager.resumeActivePlayback();
           }
-          if (STATE.slideshow.slideInterval && !STATE.slideshow.isPaused) {
+          if (typeof SlideshowManager.syncTimerState === 'function') {
+            SlideshowManager.syncTimerState();
+          } else if (STATE.slideshow.slideInterval && !STATE.slideshow.isPaused) {
             STATE.slideshow.slideInterval.start();
           }
         }
       } else if (isVisible && this.wasVisible) {
+        STATE.slideshow.isRemotePlaying = isRemotePlaying;
         // Page was already visible; pause slideshow and trailers when casting starts, resume when cast stops
         if (isRemotePlaying && !this.wasRemotePlaying) {
           this.wasRemotePlaying = true;
@@ -3895,8 +4010,10 @@
           SlideshowManager.stopAllPlayback();
         } else if (!isRemotePlaying && this.wasRemotePlaying) {
           this.wasRemotePlaying = false;
-          if (!STATE.slideshow.isPaused) {
-            if (STATE.slideshow.slideInterval) {
+          if (!STATE.slideshow.isPaused && !STATE.slideshow.isScrolledOut && !STATE.slideshow.isTabHidden) {
+            if (typeof SlideshowManager.syncTimerState === 'function') {
+              SlideshowManager.syncTimerState();
+            } else if (STATE.slideshow.slideInterval) {
               STATE.slideshow.slideInterval.start();
             }
             SlideshowManager.resumeActivePlayback();
@@ -3905,6 +4022,8 @@
       } else if (!isVisible) {
         if (this.wasVisible) {
           STATE.slideshow.isTransitioning = false;
+          STATE.slideshow.isHoverPaused = false;
+          STATE.slideshow.isScrolledOut = false;
           // Track if user left home screen for a details page (TV mode only)
           if (isTvMode()) {
             const currentHash = window.location.hash || "";
@@ -4326,11 +4445,18 @@
         .map(id => id.trim())
         .filter(id => id);
 
+      const itemCollectionType = item.MediaBarLibraryType ||
+        (item.Type === 'Movie' ? 'movies' : (item.Type === 'Series' || item.Type === 'Season' || item.Type === 'Episode' ? 'tvshows' : ''));
+      const groupedViewTypesMap = STATE.slideshow.groupedViewTypes || {};
+      const matchesByGroupedType = !!itemCollectionType && trailerEnabledLibraryIds.some(
+        libId => groupedViewTypesMap[libId] && groupedViewTypesMap[libId] === itemCollectionType
+      );
+
       const libraryAllowsTrailer = rawTrailerLibs === ''
         ? true
         : rawTrailerLibs.toLowerCase() === 'none'
           ? false
-          : (!!item.MediaBarLibraryId && trailerEnabledLibraryIds.includes(item.MediaBarLibraryId));
+          : ((!!item.MediaBarLibraryId && trailerEnabledLibraryIds.includes(item.MediaBarLibraryId)) || matchesByGroupedType);
 
       const shouldPlayVideo = enableVideo && libraryAllowsTrailer && (!isMobile || enableMobileVideo) && !(MediaBarEnhancedSettingsManager.getSetting('pauseOnExternalPlayback', CONFIG.pauseOnExternalPlayback) && VisibilityObserver.checkRemotePlaybackActive());
 
@@ -4926,6 +5052,30 @@
         buttonContainer.append(detailButton, playButton, favoriteButton);
       }
 
+      const showPoster = MediaBarEnhancedSettingsManager.getSetting('showPoster', CONFIG.showPoster);
+      let posterContainer = null;
+      if (showPoster) {
+        const posterItemId = ((item.Type === "Episode" || item.Type === "Season") && item.SeriesId)
+          ? item.SeriesId
+          : itemId;
+        const posterUrl = `${STATE.jellyfinData.serverAddress}/Items/${posterItemId}/Images/Primary?fillWidth=600&quality=90`;
+        posterContainer = SlideUtils.createElement("div", {
+          className: "poster-container",
+        });
+        const posterImg = SlideUtils.createElement("img", {
+          className: "poster",
+          src: posterUrl,
+          alt: item.Name || "Poster",
+          loading: "lazy",
+        });
+        posterImg.onerror = () => {
+          posterContainer.style.display = "none";
+          slide.classList.remove("with-poster");
+        };
+        posterContainer.appendChild(posterImg);
+        slide.classList.add("with-poster");
+      }
+
       slide.append(
         logoContainer,
         backdropContainer,
@@ -4936,6 +5086,10 @@
         genreElement,
         buttonContainer
       );
+
+      if (posterContainer) {
+        slide.appendChild(posterContainer);
+      }
 
       return slide;
     },
@@ -5753,8 +5907,8 @@
 
             STATE.slideshow.playSignals[currentItemId] = true;
 
-            if (document.hidden) {
-              console.log("🎬 Media Bar:", "Tab is hidden, deferring video playback until visible.");
+            if (document.hidden || STATE.slideshow.isScrolledOut) {
+              console.log("🎬 Media Bar:", "Tab is hidden or media bar scrolled out of view, deferring video playback until visible.");
               return;
             }
 
@@ -6083,6 +6237,98 @@
       this.updateCurrentSlide(nextIndex);
     },
 
+    /**
+     * Synchronizes SlideTimer state deterministically based on explicit user pause
+     * and transient pause states (hover, tab hidden, scrolled out, remote playback).
+     */
+    syncTimerState() {
+      if (!STATE.slideshow.slideInterval) return;
+
+      const isBlocked =
+        STATE.slideshow.isPaused ||
+        STATE.slideshow.isHoverPaused ||
+        STATE.slideshow.isTabHidden ||
+        STATE.slideshow.isScrolledOut ||
+        STATE.slideshow.isRemotePlaying ||
+        !VisibilityObserver.wasVisible;
+
+      if (isBlocked) {
+        if (STATE.slideshow.isHoverPaused && !STATE.slideshow.isPaused && !STATE.slideshow.isTabHidden && !STATE.slideshow.isScrolledOut && !STATE.slideshow.isRemotePlaying) {
+          STATE.slideshow.slideInterval.pause();
+        } else {
+          STATE.slideshow.slideInterval.stop();
+        }
+        return;
+      }
+
+      const activeSlide = document.querySelector('.slide.active');
+      const video = activeSlide ? activeSlide.querySelector('.video-backdrop') : null;
+      const isVideoPlaying = video && (
+        (video.tagName === 'VIDEO' && !video.paused) ||
+        (video.tagName === 'DIV' && STATE.slideshow.isVideoPlaying)
+      );
+
+      if (getEffectiveWaitForTrailer() && isVideoPlaying) {
+        return;
+      }
+
+      if (STATE.slideshow.slideInterval.isPaused) {
+        STATE.slideshow.slideInterval.resume();
+      } else {
+        STATE.slideshow.slideInterval.start();
+      }
+    },
+
+    pauseActiveVideoForVisibility() {
+      const currentItemId = STATE.slideshow.itemIds[STATE.slideshow.currentSlideIndex];
+      if (!currentItemId || !STATE.slideshow.videoPlayers || !STATE.slideshow.videoPlayers[currentItemId]) return false;
+
+      const player = STATE.slideshow.videoPlayers[currentItemId];
+      if (typeof player.pauseVideo === "function") {
+        try {
+          player.pauseVideo();
+          STATE.slideshow.isVideoPlaying = false;
+          return true;
+        } catch (e) {
+          console.warn("🎬 Media Bar:", "Error pausing YouTube video:", e);
+        }
+      } else if (player.tagName === 'VIDEO') {
+        if (!player.paused) {
+          player.pause();
+          STATE.slideshow.isVideoPlaying = false;
+          return true;
+        }
+      }
+      return false;
+    },
+
+    resumeActiveVideoForVisibility() {
+      const currentItemId = STATE.slideshow.itemIds[STATE.slideshow.currentSlideIndex];
+      if (!currentItemId || !STATE.slideshow.videoPlayers || !STATE.slideshow.videoPlayers[currentItemId]) return false;
+
+      const player = STATE.slideshow.videoPlayers[currentItemId];
+      if (typeof player.playVideo === "function") {
+        try {
+          player.playVideo();
+          STATE.slideshow.isVideoPlaying = true;
+          return true;
+        } catch (e) {
+          console.warn("🎬 Media Bar:", "Error resuming YouTube video:", e);
+        }
+      } else if (player.tagName === 'VIDEO') {
+        try {
+          player.play().catch(e => {
+            if (e.name !== 'AbortError') console.warn("🎬 Media Bar:", "Error resuming HTML5 video:", e);
+          });
+          STATE.slideshow.isVideoPlaying = true;
+          return true;
+        } catch (e) {
+          console.warn("🎬 Media Bar:", e);
+        }
+      }
+      return false;
+    },
+
     prevSlide() {
       const currentIndex = STATE.slideshow.currentSlideIndex;
       const totalItems = STATE.slideshow.totalItems;
@@ -6273,6 +6519,68 @@
       }
 
       updateIcon();
+    },
+
+    adjustVolume(delta) {
+      const currentEffective = getEffectiveTrailerVolume();
+      let newVol;
+      if (STATE.slideshow.isMuted) {
+        if (delta > 0) {
+          newVol = Math.max(5, Math.min(100, (currentEffective || 0) + delta));
+        } else {
+          newVol = 0;
+        }
+      } else {
+        newVol = Math.max(0, Math.min(100, currentEffective + delta));
+      }
+
+      const barSlider = document.querySelector('.media-bar-volume-slider');
+      if (barSlider) {
+        barSlider.value = String(newVol);
+        barSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        STATE.slideshow.isMuted = newVol === 0;
+        if (newVol > 0) {
+          MediaBarEnhancedSettingsManager.setSetting('defaultTrailerVolume', newVol);
+          try {
+            localStorage.setItem('mediaBarEnhanced-defaultTrailerVolume', newVol);
+          } catch (e) { }
+        }
+        const currentItemId = STATE.slideshow.itemIds[STATE.slideshow.currentSlideIndex];
+        if (currentItemId) {
+          const currentSlide = document.querySelector(`.slide[data-item-id="${currentItemId}"]`);
+          const video = currentSlide ? currentSlide.querySelector('video') : null;
+          if (video) {
+            video.muted = STATE.slideshow.isMuted;
+            if (!STATE.slideshow.isMuted) {
+              video.volume = newVol / 100;
+              video.play().catch(err => { if (err.name !== 'AbortError') console.warn(err); });
+            }
+          }
+          const player = STATE.slideshow.videoPlayers ? STATE.slideshow.videoPlayers[currentItemId] : null;
+          if (player) {
+            if (STATE.slideshow.isMuted) {
+              if (typeof player.mute === 'function') player.mute();
+            } else {
+              if (typeof player.unMute === 'function') player.unMute();
+              if (typeof player.setVolume === 'function') player.setVolume(newVol);
+              if (typeof player.playVideo === 'function') player.playVideo();
+            }
+          }
+        }
+      }
+
+      const modalSlider = document.getElementById('mb-setting-defaultTrailerVolume');
+      const modalBadge = document.getElementById('mb-setting-defaultTrailerVolume-badge');
+      if (modalSlider && newVol > 0) {
+        modalSlider.value = String(newVol);
+        modalSlider.style.setProperty('--volume-percent', `${newVol}%`);
+      }
+      if (modalBadge && newVol > 0) {
+        modalBadge.textContent = `${newVol}%`;
+      }
+
+      return { volume: newVol, isMuted: STATE.slideshow.isMuted };
     },
 
     togglePause() {
@@ -6802,12 +7110,20 @@
         const key = e.key || "";
         const code = e.code || "";
         const keyCode = e.keyCode || e.which || 0;
+        const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
+        // Hardware media keyCodes (e.g. 173) collide with printable chars like '-' in Firefox (DOM_VK_HYPHEN_MINUS = 173),
+        // so only match legacy numeric keyCodes when the key is not a single printable character.
+        const isNonPrintableKey = key.length !== 1;
 
         // Remote / Keyboard Mute Key Detection
-        const isMuteKey = key === "AudioVolumeMute" || key === "VolumeMute" || key === "Mute" || key === "m" || key === "M" || code === "VolumeMute" || code === "KeyM" || keyCode === 173 || keyCode === 449;
+        const isMuteKey = !hasModifier && (key === "AudioVolumeMute" || key === "VolumeMute" || key === "Mute" || key === "m" || key === "M" || code === "VolumeMute" || code === "KeyM" || (isNonPrintableKey && (keyCode === 173 || keyCode === 449)));
+
+        // Remote / Keyboard Volume Up & Down Key Detection (+ / - / Numpad / Hardware media keys)
+        const isVolumeUpKey = !hasModifier && (key === "AudioVolumeUp" || key === "VolumeUp" || key === "+" || key === "=" || code === "AudioVolumeUp" || code === "VolumeUp" || code === "NumpadAdd" || (isNonPrintableKey && (keyCode === 175 || keyCode === 447)));
+        const isVolumeDownKey = !hasModifier && (key === "AudioVolumeDown" || key === "VolumeDown" || key === "-" || key === "_" || code === "AudioVolumeDown" || code === "VolumeDown" || code === "NumpadSubtract" || (isNonPrintableKey && (keyCode === 174 || keyCode === 448)));
 
         // Remote / Keyboard Play & Pause Key Detection
-        const isPlayPauseKey = key === "MediaPlayPause" || key === "MediaPlay" || key === "MediaPause" || key === "Play" || key === "Pause" || key === "p" || key === "P" || key === " " || code === "MediaPlayPause" || code === "MediaPlay" || code === "MediaPause" || code === "KeyP" || code === "Space" || keyCode === 179 || keyCode === 415 || keyCode === 19;
+        const isPlayPauseKey = !hasModifier && (key === "MediaPlayPause" || key === "MediaPlay" || key === "MediaPause" || key === "Play" || key === "Pause" || key === "p" || key === "P" || key === " " || code === "MediaPlayPause" || code === "MediaPlay" || code === "MediaPause" || code === "KeyP" || code === "Space" || (isNonPrintableKey && (keyCode === 179 || keyCode === 415 || keyCode === 19)));
 
         if (isMuteKey && canControlSlideshow) {
           SlideshowManager.toggleMute();
@@ -6817,6 +7133,20 @@
               ? LocalizationUtils.getCustomLocalizedString('toastMuted', 'Muted')
               : LocalizationUtils.getCustomLocalizedString('toastUnmuted', 'Audio On')
           );
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+
+        if ((isVolumeUpKey || isVolumeDownKey) && canControlSlideshow) {
+          const result = SlideshowManager.adjustVolume(isVolumeUpKey ? 5 : -5);
+          const volIcon = (result.isMuted || result.volume === 0)
+            ? 'volume_off'
+            : (result.volume <= 50 ? 'volume_down' : 'volume_up');
+          const volLabel = (result.isMuted || result.volume === 0)
+            ? LocalizationUtils.getCustomLocalizedString('toastMuted', 'Muted')
+            : `${result.volume}%`;
+          SlideshowManager.showOsdToast(volIcon, volLabel);
           e.preventDefault();
           e.stopPropagation();
           return;
@@ -7572,12 +7902,15 @@
           containerEl.className = containerEl.className.split(' ').filter(c => !c.startsWith('transition-effect-')).join(' ');
           containerEl.classList.add(`transition-effect-${transitionEffect.toLowerCase()}`);
           containerEl.style.setProperty('--transition-duration', `${CONFIG.fadeTransitionDuration || 500}ms`);
+          const rawScale = parseInt(CONFIG.textScale, 10);
+          const clampedScale = (!isNaN(rawScale) && rawScale >= 70 && rawScale <= 180) ? (rawScale / 100) : 1;
+          containerEl.style.setProperty('--media-bar-text-scale', String(clampedScale));
         }
 
         await this.updateCurrentSlide(0);
 
         STATE.slideshow.slideInterval = new SlideTimer(() => {
-          if (STATE.slideshow.isPaused) return;
+          if (STATE.slideshow.isPaused || STATE.slideshow.isHoverPaused || STATE.slideshow.isTabHidden || STATE.slideshow.isScrolledOut || STATE.slideshow.isRemotePlaying) return;
 
           if (getEffectiveWaitForTrailer()) {
             const activeSlide = document.querySelector('.slide.active');
@@ -7911,6 +8244,7 @@
 
     const onHoverPauseEnter = () => {
       if (typeof isPauseOnHoverEnabled === 'function' && isPauseOnHoverEnabled() && STATE.slideshow.slideInterval) {
+        STATE.slideshow.isHoverPaused = true;
         STATE.slideshow.slideInterval.pause();
         const pb = document.querySelector('.media-bar-progress-bar');
         if (pb) pb.classList.add('paused');
@@ -7918,10 +8252,15 @@
     };
 
     const onHoverPauseLeave = () => {
-      if (typeof isPauseOnHoverEnabled === 'function' && isPauseOnHoverEnabled() && STATE.slideshow.slideInterval) {
-        STATE.slideshow.slideInterval.resume();
+      if (STATE.slideshow.isHoverPaused) {
+        STATE.slideshow.isHoverPaused = false;
         const pb = document.querySelector('.media-bar-progress-bar');
-        if (pb) pb.classList.remove('paused');
+        if (pb && !STATE.slideshow.isPaused) pb.classList.remove('paused');
+        if (typeof SlideshowManager !== 'undefined' && typeof SlideshowManager.syncTimerState === 'function') {
+          SlideshowManager.syncTimerState();
+        } else if (STATE.slideshow.slideInterval) {
+          STATE.slideshow.slideInterval.resume();
+        }
       }
     };
 
@@ -8456,6 +8795,7 @@
         { key: 'splitScreenTrailer', label: t.splitScreenTrailerLabel || 'Split-Screen Trailer View', description: t.splitScreenTrailerDesc || 'Play trailers in split-screen layout on the right with poster/info on the left.', default: CONFIG.enableSplitScreenTrailer },
         { key: 'pauseOnHover', label: t.pauseOnHoverLabel || 'Pause Slideshow On Hover', description: t.pauseOnHoverDesc || 'Pause slide rotation while the mouse cursor is over the media bar.', default: CONFIG.pauseOnHover },
         { key: 'pauseOnExternalPlayback', label: t.pauseOnExternalPlaybackLabel || 'Pause on External Playback', description: t.pauseOnExternalPlaybackDesc || 'Pause slideshow and trailers when casting or playing media externally (e.g. MPV Shim, Chromecast).', default: CONFIG.pauseOnExternalPlayback },
+        { key: 'pauseWhenScrolledOutOfView', label: t.pauseWhenScrolledOutOfViewLabel || 'Pause When Scrolled Out of View', description: t.pauseWhenScrolledOutOfViewDesc || 'Automatically pause trailer playback and slide rotation when scrolling down past the Media Bar.', default: CONFIG.pauseWhenScrolledOutOfView },
         { key: 'onlyLocalTrailers', label: t.onlyLocalTrailersLabel || 'Only Play Local Trailers', description: t.onlyLocalTrailersDesc || 'Do not play remote (YouTube) trailers.', default: CONFIG.onlyLocalTrailers },
         { key: 'trailerButton', label: t.trailerButtonLabel, description: t.trailerButtonDesc, default: CONFIG.showTrailerButton },
         { key: 'mobileVideo', label: t.mobileVideoLabel, description: t.mobileVideoDesc, default: CONFIG.enableMobileVideo },
@@ -8464,6 +8804,7 @@
         { key: 'hoverAudioFade', label: t.hoverAudioFadeLabel || 'Hover Audio Fade', description: t.hoverAudioFadeDesc || 'While muted, hover the media bar to fade sound in; leave to fade out.', default: CONFIG.hoverAudioFade },
       ];
       const layoutSettings = [
+        { key: 'showPoster', label: t.showPosterLabel || 'Show Movie / Series Poster', description: t.showPosterDesc || 'Display the item\'s primary poster artwork inside the Media Bar slide.', default: CONFIG.showPoster },
         { key: 'randomizeBackdrops', label: t.randomizeBackdropsLabel || 'Randomize Background Image', description: t.randomizeBackdropsDesc || 'Selects a random backdrop image instead of always the first one when multiple are available.', default: CONFIG.randomizeBackdrops },
         { key: 'syncPageBackdrop', label: t.syncPageBackdropLabel || 'Sync Page Backdrop', description: t.syncPageBackdropDesc || 'Mirrors the featured slide background image into Jellyfin\'s page background.', default: CONFIG.syncPageBackdrop },
         { key: 'enableBottomGradient', label: t.enableBottomGradientLabel || 'Enable Bottom Gradient', description: t.enableBottomGradientDesc || 'Smoothly fade the bottom edge of the media bar into Jellyfin\'s content (turn off for custom themes/skins).', default: CONFIG.enableBottomGradient !== false },
@@ -8705,6 +9046,17 @@
             <span class="media-bar-slider"></span>
         </label>
     </div>
+
+    <div class="media-bar-toggle-container" style="margin-top: 0.5em;">
+        <div class="media-bar-toggle-info">
+            <span class="media-bar-toggle-label">${t.showPosterLabel || 'Show Movie / Series Poster'}</span>
+            <span class="media-bar-toggle-desc">${t.showPosterDesc || 'Display the item\'s primary poster artwork inside the Media Bar slide.'}</span>
+        </div>
+        <label class="media-bar-switch" tabindex="0">
+            <input id="mb-setting-showPoster" type="checkbox" ${this.getSetting('showPoster', CONFIG.showPoster) ? 'checked' : ''} />
+            <span class="media-bar-slider"></span>
+        </label>
+    </div>
         </div>
 
         <!-- LIBRARIES TAB -->
@@ -8931,6 +9283,12 @@
             if (setting.key === 'pauseOnExternalPlayback') {
               if (typeof VisibilityObserver !== 'undefined') {
                 VisibilityObserver.updateVisibility();
+              }
+            }
+            if (setting.key === 'pauseWhenScrolledOutOfView' && !e.target.checked) {
+              STATE.slideshow.isScrolledOut = false;
+              if (typeof SlideshowManager !== 'undefined' && typeof SlideshowManager.syncTimerState === 'function') {
+                SlideshowManager.syncTimerState();
               }
             }
             if (setting.key === 'splitScreenTrailer') {
@@ -9595,8 +9953,10 @@
     let wasVideoPlayingBeforeHide = false;
 
     document.addEventListener("visibilitychange", () => {
+      STATE.slideshow.isTabHidden = document.hidden;
       if (document.hidden) {
         console.log("🎬 Media Bar:", "Tab inactive - pausing slideshow and videos");
+        STATE.slideshow.isHoverPaused = false;
         wasVideoPlayingBeforeHide = STATE.slideshow.isVideoPlaying;
 
         if (STATE.slideshow.slideInterval) {
@@ -9604,31 +9964,15 @@
         }
 
         // Pause active video if playing
-        const currentItemId = STATE.slideshow.itemIds[STATE.slideshow.currentSlideIndex];
-        if (currentItemId) {
-          // YouTube
-          if (STATE.slideshow.videoPlayers && STATE.slideshow.videoPlayers[currentItemId]) {
-            const player = STATE.slideshow.videoPlayers[currentItemId];
-            if (typeof player.pauseVideo === "function") {
-              try {
-                player.pauseVideo();
-                STATE.slideshow.isVideoPlaying = false;
-              } catch (e) {
-                console.warn("🎬 Media Bar:", "Error pausing video on tab hide:", e);
-              }
-            } else if (player.tagName === 'VIDEO') { // HTML5 Video
-              player.pause();
-              STATE.slideshow.isVideoPlaying = false;
-            }
-          }
-        }
+        SlideshowManager.pauseActiveVideoForVisibility();
       } else {
         console.log("🎬 Media Bar:", "Tab active - resuming slideshow");
+        STATE.slideshow.isTransitioning = false;
 
         const currentItemId = STATE.slideshow.itemIds[STATE.slideshow.currentSlideIndex];
 
         // Resume video if the play signal was given (either before hiding, or timer expired while hidden)
-        if (!STATE.slideshow.isPaused) {
+        if (!STATE.slideshow.isPaused && !STATE.slideshow.isScrolledOut && !STATE.slideshow.isRemotePlaying) {
           if (currentItemId && STATE.slideshow.currentPlayVideoLogic) {
             if (STATE.slideshow.playSignals && STATE.slideshow.playSignals[currentItemId] === true) {
               STATE.slideshow.currentPlayVideoLogic();
@@ -9636,48 +9980,81 @@
           }
 
           if (wasVideoPlayingBeforeHide && currentItemId && STATE.slideshow.videoPlayers && STATE.slideshow.videoPlayers[currentItemId]) {
-            const player = STATE.slideshow.videoPlayers[currentItemId];
-
-            // YouTube
-            if (typeof player.playVideo === "function") {
-              try {
-                player.playVideo();
-                STATE.slideshow.isVideoPlaying = true;
-              } catch (e) {
-                console.warn("🎬 Media Bar:", "Error resuming video on tab show:", e);
-                if (STATE.slideshow.slideInterval) {
-                  STATE.slideshow.slideInterval.start();
-                }
-              }
-            } else if (player.tagName === 'VIDEO') { // HTML5 Video
-              try {
-                player.play().catch(e => {
-                  if (e.name !== 'AbortError') console.warn("🎬 Media Bar:", "Error resuming HTML5 video:", e);
-                });
-                STATE.slideshow.isVideoPlaying = true;
-              } catch (e) { console.warn("🎬 Media Bar:", e); }
+            const resumed = SlideshowManager.resumeActiveVideoForVisibility();
+            if (!resumed) {
+              SlideshowManager.syncTimerState();
             }
           } else {
-            // No video was playing, just restart interval
-            const activeSlide = document.querySelector('.slide.active');
-            const video = activeSlide ? activeSlide.querySelector('.video-backdrop') : null;
-            const isVideoPlaying = video && (
-              (video.tagName === 'VIDEO' && !video.paused) ||
-              (video.tagName === 'DIV' && STATE.slideshow.isVideoPlaying)
-            );
-
-            if (getEffectiveWaitForTrailer() && isVideoPlaying) {
-              // Don't restart interval if waiting for a currently playing trailer
-            } else {
-              if (STATE.slideshow.slideInterval) {
-                STATE.slideshow.slideInterval.start();
-              }
-            }
+            SlideshowManager.syncTimerState();
           }
           wasVideoPlayingBeforeHide = false;
         }
       }
     });
+  };
+
+  /**
+   * Initialize IntersectionObserver to automatically pause trailers & slideshow
+   * when the Media Bar is scrolled out of the viewport (if enabled in settings).
+   */
+  const initScrollPauseObserver = () => {
+    const container = document.getElementById("slides-container");
+    if (!container || typeof IntersectionObserver === "undefined") return;
+
+    let wasVideoPlayingBeforeScroll = false;
+
+    const scrollObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+
+        const enabled = MediaBarEnhancedSettingsManager.getSetting(
+          'pauseWhenScrolledOutOfView',
+          CONFIG.pauseWhenScrolledOutOfView
+        );
+
+        if (!enabled) {
+          if (STATE.slideshow.isScrolledOut) {
+            STATE.slideshow.isScrolledOut = false;
+            SlideshowManager.syncTimerState();
+          }
+          return;
+        }
+
+        // Ignore hidden state caused by page navigation (handled by VisibilityObserver)
+        if (!VisibilityObserver.wasVisible || container.style.display === 'none') {
+          return;
+        }
+
+        if (!entry.isIntersecting) {
+          if (!STATE.slideshow.isScrolledOut) {
+            STATE.slideshow.isScrolledOut = true;
+            wasVideoPlayingBeforeScroll = STATE.slideshow.isVideoPlaying;
+            SlideshowManager.pauseActiveVideoForVisibility();
+            SlideshowManager.syncTimerState();
+          }
+        } else {
+          if (STATE.slideshow.isScrolledOut) {
+            STATE.slideshow.isScrolledOut = false;
+            if (!STATE.slideshow.isPaused && !STATE.slideshow.isTabHidden && !STATE.slideshow.isRemotePlaying) {
+              const currentItemId = STATE.slideshow.itemIds[STATE.slideshow.currentSlideIndex];
+              if (wasVideoPlayingBeforeScroll) {
+                SlideshowManager.resumeActiveVideoForVisibility();
+              } else if (currentItemId && STATE.slideshow.currentPlayVideoLogic && STATE.slideshow.playSignals && STATE.slideshow.playSignals[currentItemId] === true) {
+                STATE.slideshow.currentPlayVideoLogic();
+              }
+              SlideshowManager.syncTimerState();
+            }
+            wasVideoPlayingBeforeScroll = false;
+          }
+        }
+      },
+      {
+        threshold: 0.15,
+      }
+    );
+
+    scrollObserver.observe(container);
   };
 
   /**
@@ -9919,6 +10296,8 @@
       SlideshowManager.initKeyboardEvents();
 
       initPageVisibilityHandler();
+
+      initScrollPauseObserver();
 
       console.log("🎬 Media Bar:", "Enhanced Jellyfin Slideshow initialized successfully");
     } catch (error) {
