@@ -491,6 +491,32 @@
                                     </div>
                                     <div class="checkboxContainer checkboxContainer-withDescription">
                                         <label>
+                                            <input is="emby-checkbox" type="checkbox" id="PauseWhenScrolledOutOfView"
+                                                name="PauseWhenScrolledOutOfView" />
+                                            <span>Pause When Scrolled Out of View</span>
+                                        </label>
+                                        <div class="fieldDescription">Automatically pause trailer playback and slide
+                                            rotation when scrolling down past the Media Bar on the home page.</div>
+                                    </div>
+                                    <div class="checkboxContainer checkboxContainer-withDescription">
+                                        <label>
+                                            <input is="emby-checkbox" type="checkbox" id="ShowPoster"
+                                                name="ShowPoster" />
+                                            <span>Show Movie / Series Poster</span>
+                                        </label>
+                                        <div class="fieldDescription">Display the item's primary poster artwork inside
+                                            the Media Bar slide.</div>
+                                    </div>
+                                    <div class="inputContainer">
+                                        <label class="inputLabel inputLabelUnfocused" for="TextScale">Text Scale
+                                            (%)</label>
+                                        <input is="emby-input" type="number" id="TextScale" name="TextScale" min="70"
+                                            max="180" step="5" value="100" />
+                                        <div class="fieldDescription">Optional fine-tuning multiplier for Media Bar text
+                                            sizes on top of automatic responsive display scaling (default: 100%).</div>
+                                    </div>
+                                    <div class="checkboxContainer checkboxContainer-withDescription">
+                                        <label>
                                             <input is="emby-checkbox" type="checkbox" id="ConstrainPlotWidth"
                                                 name="ConstrainPlotWidth" />
                                             <span>Constrain Plot Width</span>
@@ -1509,7 +1535,8 @@
                             'LoadingCheckInterval', 'MaxPlotLength', 'MaxMovies', 'MaxTvShows',
                             'MaxItems', 'PreloadCount', 'FadeTransitionDuration', 'MaxPaginationDots',
                             'SlideAnimationEnabled', 'EnableVideoBackdrop', 'UseSponsorBlock', 'SponsorBlockCategories',
-                            'WaitForTrailerToEnd', 'StartMuted', 'HoverAudioFade', 'FullWidthVideo', 'EnableSplitScreenTrailer', 'PauseOnHover', 'PauseOnExternalPlayback', 'EnableMobileVideo',
+                            'WaitForTrailerToEnd', 'StartMuted', 'HoverAudioFade', 'FullWidthVideo', 'EnableSplitScreenTrailer', 'PauseOnHover',
+                            'PauseOnExternalPlayback', 'PauseWhenScrolledOutOfView', 'ShowPoster', 'TextScale', 'EnableMobileVideo',
                             'ShowTrailerButton', 'AlwaysShowArrows', 'EnableKeyboardControls',
                             'EnableCustomMediaIds', 'CustomMediaIds', 'EnableLoadingScreen',
                             'EnableSeasonalContent', 'EnableClientSideSettings', 'SortBy', 'SortOrder',
@@ -1557,31 +1584,44 @@
 
                         })();
 
-                        // Helper to fetch libraries across all Jellyfin versions (including v12)
+                        // Helper to fetch ungrouped top-level libraries across all Jellyfin versions (including v12)
                         var fetchServerViews = function () {
                             var userId = ApiClient.getCurrentUserId();
-                            if (typeof ApiClient.getUserViews === 'function') {
-                                return ApiClient.getUserViews(userId).then(function (data) {
-                                    return (data && data.Items) ? data.Items : [];
-                                });
-                            }
-                            var viewsUrl = ApiClient.getUrl ? ApiClient.getUrl('Users/' + userId + '/Views') : (ApiClient.serverAddress() + '/Users/' + userId + '/Views');
-                            return fetch(viewsUrl, {
-                                headers: {
-                                    'Authorization': 'MediaBrowser Client="' + ApiClient.appName() + '", Device="' + ApiClient.deviceName() + '", DeviceId="' + ApiClient.deviceId() + '", Version="' + ApiClient.appVersion() + '", Token="' + ApiClient.accessToken() + '"'
-                                }
-                            }).then(function (res) {
-                                if (!res.ok) throw new Error('Failed to fetch views');
+                            var authHeaders = {
+                                'Authorization': 'MediaBrowser Client="' + ApiClient.appName() + '", Device="' + ApiClient.deviceName() + '", DeviceId="' + ApiClient.deviceId() + '", Version="' + ApiClient.appVersion() + '", Token="' + ApiClient.accessToken() + '"'
+                            };
+
+                            var mediaFoldersUrl = ApiClient.getUrl ? ApiClient.getUrl('Library/MediaFolders') : (ApiClient.serverAddress() + '/Library/MediaFolders');
+                            return fetch(mediaFoldersUrl, { headers: authHeaders }).then(function (res) {
+                                if (!res.ok) throw new Error('Failed to fetch Library/MediaFolders');
                                 return res.json();
                             }).then(function (data) {
-                                return (data && data.Items) ? data.Items : [];
-                            }).catch(function (e) {
-                                var fallbackUrl = ApiClient.serverAddress() + '/Items?IncludeItemTypes=CollectionFolder&userId=' + userId;
-                                return fetch(fallbackUrl, {
-                                    headers: {
-                                        'Authorization': 'MediaBrowser Client="' + ApiClient.appName() + '", Device="' + ApiClient.deviceName() + '", DeviceId="' + ApiClient.deviceId() + '", Version="' + ApiClient.appVersion() + '", Token="' + ApiClient.accessToken() + '"'
+                                var items = (data && data.Items) ? data.Items : [];
+                                if (items.length > 0) return items;
+                                throw new Error('Empty MediaFolders');
+                            }).catch(function () {
+                                var collectionUrl = ApiClient.serverAddress() + '/Items?IncludeItemTypes=CollectionFolder&userId=' + userId;
+                                return fetch(collectionUrl, { headers: authHeaders }).then(function (r) {
+                                    if (!r.ok) throw new Error('Failed to fetch CollectionFolders');
+                                    return r.json();
+                                }).then(function (d) {
+                                    var items = (d && d.Items) ? d.Items : [];
+                                    if (items.length > 0) return items;
+                                    throw new Error('Empty CollectionFolders');
+                                }).catch(function () {
+                                    if (typeof ApiClient.getUserViews === 'function') {
+                                        return ApiClient.getUserViews(userId).then(function (data) {
+                                            return (data && data.Items) ? data.Items : [];
+                                        });
                                     }
-                                }).then(function (r) { return r.json(); }).then(function (d) { return (d && d.Items) ? d.Items : []; });
+                                    var viewsUrl = ApiClient.getUrl ? ApiClient.getUrl('Users/' + userId + '/Views') : (ApiClient.serverAddress() + '/Users/' + userId + '/Views');
+                                    return fetch(viewsUrl, { headers: authHeaders }).then(function (res) {
+                                        if (!res.ok) throw new Error('Failed to fetch views');
+                                        return res.json();
+                                    }).then(function (data) {
+                                        return (data && data.Items) ? data.Items : [];
+                                    });
+                                });
                             });
                         };
 
@@ -1925,7 +1965,8 @@
                         'LoadingCheckInterval', 'MaxPlotLength', 'MaxMovies', 'MaxTvShows',
                         'MaxItems', 'PreloadCount', 'FadeTransitionDuration', 'MaxPaginationDots',
                         'SlideAnimationEnabled', 'EnableVideoBackdrop', 'UseSponsorBlock', 'SponsorBlockCategories',
-                        'WaitForTrailerToEnd', 'StartMuted', 'HoverAudioFade', 'FullWidthVideo', 'EnableSplitScreenTrailer', 'PauseOnHover', 'PauseOnExternalPlayback', 'EnableMobileVideo',
+                        'WaitForTrailerToEnd', 'StartMuted', 'HoverAudioFade', 'FullWidthVideo', 'EnableSplitScreenTrailer', 'PauseOnHover',
+                        'PauseOnExternalPlayback', 'PauseWhenScrolledOutOfView', 'ShowPoster', 'TextScale', 'EnableMobileVideo',
                         'ShowTrailerButton', 'AlwaysShowArrows', 'EnableKeyboardControls',
                         'EnableCustomMediaIds', 'CustomMediaIds', 'EnableLoadingScreen',
                         'EnableSeasonalContent', 'EnableClientSideSettings', 'SortBy', 'SortOrder',
@@ -1968,7 +2009,8 @@
                         'TrailerEndOffset': 0,
                         'CustomOverlayPositionX': 0,
                         'CustomOverlayPositionY': 0,
-                        'CustomOverlayScale': 100
+                        'CustomOverlayScale': 100,
+                        'TextScale': 100
                     };
 
                     keys.forEach(function (key) {
