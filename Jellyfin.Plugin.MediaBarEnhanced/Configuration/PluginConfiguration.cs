@@ -93,6 +93,9 @@ namespace Jellyfin.Plugin.MediaBarEnhanced.Configuration
         public bool SyncPageBackdrop { get; set; } = false;
         public bool RandomizeBackdrops { get; set; } = false;
         public bool PauseOnExternalPlayback { get; set; } = false;
+        public bool PauseWhenScrolledOutOfView { get; set; } = false;
+        public bool ShowPoster { get; set; } = false;
+        public int TextScale { get; set; } = 100;
         public bool UseRecommendations { get; set; } = false;
         public bool RequireLogo { get; set; } = false;
         public bool EnableBottomGradient { get; set; } = true;
