@@ -3590,6 +3590,7 @@ body:has(.videoPlayerContainer-onTop) .media-bar-settings-button {
   #slides-container .slide.with-poster .plot-container,
   #slides-container .slide.with-poster .button-container {
     left: calc(4vw + clamp(180px, 16vw, 300px) + 2.5vw);
+    bottom: auto;
   }
 
   #slides-container .slide.with-poster .info-container {
@@ -3634,6 +3635,7 @@ body:has(.videoPlayerContainer-onTop) .media-bar-settings-button {
   #slides-container.split-screen-trailer .slide.with-poster .plot-container,
   #slides-container.split-screen-trailer .slide.with-poster .button-container {
     left: 4vw;
+    bottom: auto;
   }
 
   #slides-container.split-screen-trailer .slide.with-poster .info-container {
