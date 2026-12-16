@@ -30,7 +30,7 @@
   window.mediaBarEnhancedLoaded = true;
 
   // MARK: Version
-  const PLUGIN_VERSION = "3.13.0.0";
+  const PLUGIN_VERSION = "3.13.1.0";
 
   //Core Module Configuration
   const CONFIG = {
