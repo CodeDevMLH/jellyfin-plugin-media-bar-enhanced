@@ -6,6 +6,13 @@ This plugin is a fork and enhancement of the original [Media Bar by MakD](https:
 
 ![logo](https://raw.githubusercontent.com/CodeDevMLH/jellyfin-plugin-media-bar-enhanced/main/logo.png)
 
+<p align="center">
+  <a href="https://jellyfin.org"><img src="https://img.shields.io/badge/Jellyfin-10.11.x%20%7C%2012.x-00a4dc?logo=jellyfin&logoColor=white" alt="Jellyfin" /></a>
+  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-9.0-512bd4?logo=dotnet&logoColor=white" alt=".NET 9.0" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
+  <a href="https://github.com/CodeDevMLH"><img src="https://img.shields.io/badge/Author-CodeDevMLH-purple.svg" alt="Author" /></a>
+</p>
+
 ---
 
 ## Table of Contents
@@ -29,7 +36,7 @@ This plugin is a fork and enhancement of the original [Media Bar by MakD](https:
       - [Content Limits \& Library Filters](#content-limits--library-filters)
   - [Build The Plugin By Yourself](#build-the-plugin-by-yourself)
   - [Troubleshooting](#troubleshooting)
-    - [Effects Not Showing](#effects-not-showing)
+    - [Media Bar Not Showing](#media-bar-not-showing)
     - [Adjusting Spacing & Positioning with Custom CSS (Custom Themes / Mobile Overlap)](#adjusting-spacing--positioning-with-custom-css-eg-custom-themes--mobile-overlap)
     - [Docker Permission Issues](#docker-permission-issues)
     - [YouTube "Sign in to confirm you're not a bot" message instead of trailers](#youtube-sign-in-to-confirm-youre-not-a-bot-message-instead-of-trailers)
@@ -145,7 +152,7 @@ This plugin builds upon the original Media Bar with new capabilities and improve
 
 ## Installation
 
-This plugin is based on Jellyfin Version `10.11.x`
+This plugin is based on Jellyfin Version `10.11.x` / `12.x`
 
 1.  Open your **Jellyfin Dashboard**.
 2.  Navigate to **Plugins** > **Repositories**.
@@ -158,7 +165,7 @@ This plugin is based on Jellyfin Version `10.11.x`
 6.  Go to the **Catalog** tab.
 7.  Find **Media Bar Enhanced** (Under **General**) and install it.
 8.  **Restart your Jellyfin server.**
-9.  **Refresh your browser** (Ctrl+F5) to load the new interface elements.
+9.  **Refresh your browser** (`Ctrl+F5`) to load the new interface elements.
 
 ## Client Compatibility
 
@@ -337,23 +344,25 @@ Fine-tune performance by limiting the number of items fetched from the server an
 If you want to build the plugin yourself:
 
 1.  Clone the repository.
-2.  Ensure you have the .NET SDK installed (NET 8 or 9 depending on your Jellyfin version).
+2.  Ensure you have the .NET 9.0 SDK installed.
 3.  Run the build command:
     ```powershell
     dotnet build Jellyfin.Plugin.MediaBarEnhanced/Jellyfin.Plugin.MediaBarEnhanced.csproj --configuration Release --output bin/Publish
     ```
-4.  The compiled DLL and resources will be in bin/Publish.
+4.  The compiled DLL and resources will be in `bin/Publish`.
 
 ## Troubleshooting
 
-### Effects Not Showing
+### Media Bar Not Showing
 1. **Verify plugin installation**:
    - Check that the plugin appears in the jellyfin admin panel
    - Ensure that the plugin is enabled and active
 
 2. **Clear browser cache**:
-   - Force refresh browser (Ctrl+F5)
+   - Force refresh browser (`Ctrl+F5`)
    - Clear jellyfin web client cache (--> mostly you have to clear the whole browser cache)
+3. **Check console logs**:
+   - Open the browser Developer Console (`F12`) and look for messages prefixed with `🎬 Media Bar:`.
 
 ### Adjusting Spacing & Positioning with Custom CSS (e.g. Custom Themes / Mobile Overlap)
 If you use custom Jellyfin themes or find that the Media Bar overlaps or leaves too much space above your library rows, you can fine-tune the positions via **Custom CSS** in the Jellyfin Dashboard:
@@ -402,7 +411,7 @@ Depending on which mobile view mode is selected in Media Bar Enhanced settings:
 ```
 
 ### Docker Permission Issues
-If you encounter the message `Access was denied when attempting to inject script into index.html. Automatic direct injection failed. Automatic direct insertion failed. The system will now attempt to use the File Transformation plugin.` in the log or similar permission errors in Docker:
+If you encounter `Unauthorized access when attempting to inject script into index.html` in the Jellyfin log or similar permission errors in Docker:
 
 **Option 1: Use File Transformation Plugin (Recommended)**
 
@@ -412,7 +421,7 @@ Media Bar Enhanced now automatically detects and uses the [File Transformation](
 1. Install the File Transformation plugin from the Jellyfin plugin catalog
 2. Restart Jellyfin
 3. Media Bar Enhanced will automatically detect and use it (no configuration needed)
-4. Check logs to confirm: Look for "Successfully registered transformation with File Transformation plugin"
+4. Check logs to confirm: Look for `Successfully registered transformation with File Transformation plugin`
 
 **Benefits:**
 - No file permission issues in Docker environments
