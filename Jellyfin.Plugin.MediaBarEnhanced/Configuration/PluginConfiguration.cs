@@ -100,5 +100,14 @@ namespace Jellyfin.Plugin.MediaBarEnhanced.Configuration
         public bool RequireLogo { get; set; } = false;
         public bool EnableBottomGradient { get; set; } = true;
         public string DotStyle { get; set; } = "Round";
+
+        // experimental
+        public bool HideYouTubeUi { get; set; } = false;
+        public bool HideYouTubeUiDesktop { get; set; } = true;
+        public bool HideYouTubeUiMobile { get; set; } = true;
+        public bool HideYouTubeUiTv { get; set; } = false;
+        public int YouTubeUiScaleFactorDesktop { get; set; } = 32;
+        public int YouTubeUiScaleFactorMobile { get; set; } = 32;
+        public int YouTubeUiScaleFactorTv { get; set; } = 32;
     }
 }
