@@ -1342,6 +1342,92 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Card 4: Experimental -->
+                            <div class="config-card">
+                                <div class="config-card-title">
+                                    <svg style="width: 20px; height: 20px; fill: #f59e0b;" viewBox="0 -960 960 960">
+                                        <path
+                                            d="M200-120q-51 0-72.5-45.5T138-250l222-270v-240h-40q-17 0-28.5-11.5T280-800q0-17 11.5-28.5T320-840h320q17 0 28.5 11.5T680-800q0 17-11.5 28.5T640-760h-40v240l222 270q32 39 10.5 84.5T760-120H200Zm0-80h560L520-492v-268h-80v268L200-200Zm280-280Z" />
+                                    </svg>
+                                    <span>Experimental</span>
+                                </div>
+                                <div class="info-banner"
+                                    style="margin-top: 0; margin-bottom: 1.2em; border-left: 3px solid #f59e0b;">
+                                    <i class="material-icons" style="color: #f59e0b; font-size: 22px;">science</i>
+                                    <div>
+                                        <strong>Experimental Features:</strong> Opt-in workarounds that may behave
+                                        differently depending on browser, device, or GPU limits. Disable if you notice
+                                        black frames, stuttering, or high memory usage (especially on iOS/TV browsers).
+                                    </div>
+                                </div>
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label>
+                                        <input is="emby-checkbox" type="checkbox" id="HideYouTubeUi"
+                                            name="HideYouTubeUi" />
+                                        <span>Hide YouTube Player UI (Play Button &amp; Title Flash)</span>
+                                    </label>
+                                    <div class="fieldDescription">Virtually enlarges YouTube backdrop iframes and scales
+                                        them back down via CSS so fixed-size YouTube overlays (play button, title bar,
+                                        logo) become virtually invisible. Note: may cause YouTube to pick higher
+                                        bitrates and also shrinks YouTube error messages/captions.
+                                    </div>
+                                </div>
+                                <div class="grid-3" style="margin-top: 1em;">
+                                    <div style="border: 1px solid #3f3f3f; border-radius: 6px; padding: 0.8em;">
+                                        <div class="checkboxContainer" style="margin-bottom: 0.8em;">
+                                            <label>
+                                                <input is="emby-checkbox" type="checkbox" id="HideYouTubeUiDesktop"
+                                                    name="HideYouTubeUiDesktop" />
+                                                <span>Desktop</span>
+                                            </label>
+                                        </div>
+                                        <div class="inputContainer" style="margin-bottom: 0;">
+                                            <label class="inputLabel inputLabelUnfocused"
+                                                for="YouTubeUiScaleFactorDesktop">Scale Factor</label>
+                                            <input is="emby-input" type="number" id="YouTubeUiScaleFactorDesktop"
+                                                name="YouTubeUiScaleFactorDesktop" min="4" max="128" step="4"
+                                                value="32" />
+                                        </div>
+                                    </div>
+                                    <div style="border: 1px solid #3f3f3f; border-radius: 6px; padding: 0.8em;">
+                                        <div class="checkboxContainer" style="margin-bottom: 0.8em;">
+                                            <label>
+                                                <input is="emby-checkbox" type="checkbox" id="HideYouTubeUiMobile"
+                                                    name="HideYouTubeUiMobile" />
+                                                <span>Mobile</span>
+                                            </label>
+                                        </div>
+                                        <div class="inputContainer" style="margin-bottom: 0;">
+                                            <label class="inputLabel inputLabelUnfocused"
+                                                for="YouTubeUiScaleFactorMobile">Scale Factor</label>
+                                            <input is="emby-input" type="number" id="YouTubeUiScaleFactorMobile"
+                                                name="YouTubeUiScaleFactorMobile" min="4" max="128" step="4"
+                                                value="32" />
+                                        </div>
+                                    </div>
+                                    <div style="border: 1px solid #3f3f3f; border-radius: 6px; padding: 0.8em;">
+                                        <div class="checkboxContainer" style="margin-bottom: 0.8em;">
+                                            <label>
+                                                <input is="emby-checkbox" type="checkbox" id="HideYouTubeUiTv"
+                                                    name="HideYouTubeUiTv" />
+                                                <span>TV</span>
+                                            </label>
+                                        </div>
+                                        <div class="inputContainer" style="margin-bottom: 0;">
+                                            <label class="inputLabel inputLabelUnfocused"
+                                                for="YouTubeUiScaleFactorTv">Scale Factor</label>
+                                            <input is="emby-input" type="number" id="YouTubeUiScaleFactorTv"
+                                                name="YouTubeUiScaleFactorTv" min="4" max="128" step="4" value="32" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="fieldDescription" style="margin-top: 0.6em;">Scale multiplier per device
+                                    type (4-128, default: 32). Higher values shrink YouTube overlays further (e.g. 64
+                                    makes them ~1px, 128 virtually invisible) at the cost of a much larger virtual
+                                    iframe viewport.
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1479,6 +1565,18 @@
                 toggleSetting('BackdropVideoDelay', isTrailerEnabled);
                 toggleSetting('TrailerStartOffset', isTrailerEnabled);
                 toggleSetting('TrailerEndOffset', isTrailerEnabled);
+                toggleSetting('HideYouTubeUi', isTrailerEnabled);
+                var isHideYtUiCheckbox = page.querySelector('#HideYouTubeUi');
+                var isHideYtUiEnabled = isTrailerEnabled && (isHideYtUiCheckbox ? isHideYtUiCheckbox.checked : false);
+                toggleSetting('HideYouTubeUiDesktop', isHideYtUiEnabled);
+                toggleSetting('HideYouTubeUiMobile', isHideYtUiEnabled);
+                toggleSetting('HideYouTubeUiTv', isHideYtUiEnabled);
+                var isHideYtDesktop = isHideYtUiEnabled && !!(page.querySelector('#HideYouTubeUiDesktop') && page.querySelector('#HideYouTubeUiDesktop').checked);
+                var isHideYtMobile = isHideYtUiEnabled && !!(page.querySelector('#HideYouTubeUiMobile') && page.querySelector('#HideYouTubeUiMobile').checked);
+                var isHideYtTv = isHideYtUiEnabled && !!(page.querySelector('#HideYouTubeUiTv') && page.querySelector('#HideYouTubeUiTv').checked);
+                toggleSetting('YouTubeUiScaleFactorDesktop', isHideYtDesktop);
+                toggleSetting('YouTubeUiScaleFactorMobile', isHideYtMobile);
+                toggleSetting('YouTubeUiScaleFactorTv', isHideYtTv);
 
                 // 3. Custom Media IDs and Seasonal settings are kept editable per user request!
 
@@ -1552,7 +1650,9 @@
                             'DefaultTrailerVolume', 'HoverAudioFadeMs', 'ClientMenuLocation', 'ClientMenuLocationMobile',
                             'CustomPlaylists', 'TransitionEffect', 'ShowProgressBar', 'ProgressBarLocation', 'ExcludedLibraries',
                             'TrailerEnabledLibraries', 'YoYoProgressBar', 'SyncPageBackdrop', 'RandomizeBackdrops', 'UseRecommendations', 'RequireLogo',
-                            'EnableBottomGradient', 'DotStyle'
+                            'EnableBottomGradient', 'DotStyle', 'HideYouTubeUi',
+                            'HideYouTubeUiDesktop', 'HideYouTubeUiMobile', 'HideYouTubeUiTv',
+                            'YouTubeUiScaleFactorDesktop', 'YouTubeUiScaleFactorMobile', 'YouTubeUiScaleFactorTv'
                         ];
 
                         // Manual mapping for MediaBarIsEnabled -> IsEnabled, to avoid conflicts with other plugins
@@ -1893,6 +1993,10 @@
                         bindDependencyTrigger('#EnableVideoBackdrop');
                         bindDependencyTrigger('#EnableCustomOverlay');
                         bindDependencyTrigger('#ShowProgressBar');
+                        bindDependencyTrigger('#HideYouTubeUi');
+                        bindDependencyTrigger('#HideYouTubeUiDesktop');
+                        bindDependencyTrigger('#HideYouTubeUiMobile');
+                        bindDependencyTrigger('#HideYouTubeUiTv');
 
                         Dashboard.hideLoadingMsg();
                     });
@@ -1982,7 +2086,9 @@
                         'DefaultTrailerVolume', 'HoverAudioFadeMs', 'ClientMenuLocation', 'ClientMenuLocationMobile',
                         'CustomPlaylists', 'TransitionEffect', 'ShowProgressBar', 'ProgressBarLocation', 'ExcludedLibraries',
                         'TrailerEnabledLibraries', 'YoYoProgressBar', 'SyncPageBackdrop', 'RandomizeBackdrops', 'UseRecommendations', 'RequireLogo',
-                        'EnableBottomGradient', 'DotStyle'
+                        'EnableBottomGradient', 'DotStyle', 'HideYouTubeUi',
+                        'HideYouTubeUiDesktop', 'HideYouTubeUiMobile', 'HideYouTubeUiTv',
+                        'YouTubeUiScaleFactorDesktop', 'YouTubeUiScaleFactorMobile', 'YouTubeUiScaleFactorTv'
                     ];
 
                     var numberDefaults = {
@@ -2010,7 +2116,10 @@
                         'CustomOverlayPositionX': 0,
                         'CustomOverlayPositionY': 0,
                         'CustomOverlayScale': 100,
-                        'TextScale': 100
+                        'TextScale': 100,
+                        'YouTubeUiScaleFactorDesktop': 32,
+                        'YouTubeUiScaleFactorMobile': 32,
+                        'YouTubeUiScaleFactorTv': 32
                     };
 
                     keys.forEach(function (key) {

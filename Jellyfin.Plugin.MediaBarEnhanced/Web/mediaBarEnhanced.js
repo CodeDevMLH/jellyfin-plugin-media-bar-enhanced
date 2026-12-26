@@ -30,7 +30,7 @@
   window.mediaBarEnhancedLoaded = true;
 
   // MARK: Version
-  const PLUGIN_VERSION = "3.13.1.0";
+  const PLUGIN_VERSION = "3.14.0.0";
 
   //Core Module Configuration
   const CONFIG = {
@@ -130,6 +130,13 @@
     requireLogo: false,
     enableBottomGradient: true,
     dotStyle: "Round",
+    hideYouTubeUi: false,
+    hideYouTubeUiDesktop: true,
+    hideYouTubeUiMobile: true,
+    hideYouTubeUiTv: false,
+    youTubeUiScaleFactorDesktop: 32,
+    youTubeUiScaleFactorMobile: 32,
+    youTubeUiScaleFactorTv: 32,
   };
 
   const CLIENT_MENU_TRANSLATIONS = {
@@ -7905,6 +7912,26 @@
           const rawScale = parseInt(CONFIG.textScale, 10);
           const clampedScale = (!isNaN(rawScale) && rawScale >= 70 && rawScale <= 180) ? (rawScale / 100) : 1;
           containerEl.style.setProperty('--media-bar-text-scale', String(clampedScale));
+
+          // Experimental: virtually upscale YouTube backdrop iframes and scale back down to hide YouTube chrome (per-device)
+          const isTvDevice = isTvMode();
+          const isMobileDevice = !isTvDevice && /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+          const ytUiDeviceEnabled = isTvDevice
+            ? !!CONFIG.hideYouTubeUiTv
+            : isMobileDevice
+              ? !!CONFIG.hideYouTubeUiMobile
+              : !!CONFIG.hideYouTubeUiDesktop;
+          const rawYtScale = parseInt(
+            isTvDevice
+              ? CONFIG.youTubeUiScaleFactorTv
+              : isMobileDevice
+                ? CONFIG.youTubeUiScaleFactorMobile
+                : CONFIG.youTubeUiScaleFactorDesktop,
+            10
+          );
+          const clampedYtScale = (!isNaN(rawYtScale) && rawYtScale >= 4 && rawYtScale <= 128) ? rawYtScale : 32;
+          containerEl.classList.toggle('mbe-hide-yt-ui', !!CONFIG.hideYouTubeUi && ytUiDeviceEnabled);
+          containerEl.style.setProperty('--mbe-yt-ui-scale', String(clampedYtScale));
         }
 
         await this.updateCurrentSlide(0);
@@ -9084,6 +9111,177 @@
 
       popup.innerHTML = html;
 
+      // Replace native <select> elements with custom DOM dropdowns (avoids Qt6/QtWebEngine native popup freeze)
+      const closeAllCustomSelects = () => {
+        popup.querySelectorAll('.media-bar-custom-select.open').forEach(w => {
+          w.classList.remove('open');
+          const btn = w.querySelector('.media-bar-custom-select-trigger');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+        popup.querySelectorAll('.media-bar-custom-select-menu.open').forEach(m => {
+          m.classList.remove('open');
+        });
+      };
+
+      const initCustomSelects = () => {
+        const selects = popup.querySelectorAll('select.media-bar-select');
+        selects.forEach(select => {
+          select.style.display = 'none';
+          select.tabIndex = -1;
+          select.setAttribute('aria-hidden', 'true');
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'media-bar-custom-select';
+
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'media-bar-custom-select-trigger';
+          trigger.tabIndex = 0;
+          trigger.setAttribute('aria-haspopup', 'listbox');
+          trigger.setAttribute('aria-expanded', 'false');
+
+          const valueSpan = document.createElement('span');
+          valueSpan.className = 'media-bar-custom-select-value';
+          const initialOption = select.options[select.selectedIndex];
+          valueSpan.textContent = initialOption ? initialOption.textContent : '';
+
+          const arrowSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          arrowSvg.setAttribute('viewBox', '0 0 24 24');
+          arrowSvg.setAttribute('class', 'media-bar-custom-select-arrow');
+          arrowSvg.innerHTML = '<path d="M7 10l5 5 5-5z"/>';
+
+          trigger.appendChild(valueSpan);
+          trigger.appendChild(arrowSvg);
+          wrapper.appendChild(trigger);
+
+          const menu = document.createElement('div');
+          menu.className = 'media-bar-custom-select-menu';
+          menu.setAttribute('role', 'listbox');
+
+          const optionButtons = [];
+          Array.from(select.options).forEach(opt => {
+            const optBtn = document.createElement('button');
+            optBtn.type = 'button';
+            optBtn.className = 'media-bar-custom-select-option';
+            optBtn.setAttribute('role', 'option');
+            optBtn.dataset.value = opt.value;
+            optBtn.textContent = opt.textContent;
+            if (opt.selected) {
+              optBtn.classList.add('selected');
+              optBtn.setAttribute('aria-selected', 'true');
+            } else {
+              optBtn.setAttribute('aria-selected', 'false');
+            }
+
+            optBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              select.value = opt.value;
+              valueSpan.textContent = opt.textContent;
+              optionButtons.forEach(b => {
+                const isSel = b === optBtn;
+                b.classList.toggle('selected', isSel);
+                b.setAttribute('aria-selected', isSel ? 'true' : 'false');
+              });
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              closeAllCustomSelects();
+              trigger.focus();
+            });
+
+            optBtn.addEventListener('keydown', (e) => {
+              const idx = optionButtons.indexOf(optBtn);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                e.stopPropagation();
+                const next = optionButtons[Math.min(idx + 1, optionButtons.length - 1)];
+                if (next) next.focus();
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                e.stopPropagation();
+                const prev = optionButtons[Math.max(idx - 1, 0)];
+                if (prev) prev.focus();
+              } else if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 13 || e.keyCode === 32) {
+                e.preventDefault();
+                e.stopPropagation();
+                optBtn.click();
+              } else if (e.key === 'Escape' || e.key === 'Back' || e.key === 'GoBack' || e.keyCode === 27 || e.keyCode === 10009 || e.keyCode === 461) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeAllCustomSelects();
+                trigger.focus();
+              }
+            });
+
+            optionButtons.push(optBtn);
+            menu.appendChild(optBtn);
+          });
+
+          const openMenu = () => {
+            closeAllCustomSelects();
+            const popupRect = popup.getBoundingClientRect();
+            const triggerRect = trigger.getBoundingClientRect();
+            const spaceBelow = popupRect.bottom - triggerRect.bottom - 12;
+            const spaceAbove = triggerRect.top - popupRect.top - 12;
+            const maxMenuHeight = 220;
+
+            menu.style.left = `${triggerRect.left - popupRect.left}px`;
+            menu.style.width = `${triggerRect.width}px`;
+
+            if (spaceBelow < 140 && spaceAbove > spaceBelow) {
+              const h = Math.min(maxMenuHeight, Math.max(80, spaceAbove));
+              menu.style.maxHeight = `${h}px`;
+              menu.style.top = 'auto';
+              menu.style.bottom = `${popupRect.bottom - triggerRect.top + 4}px`;
+            } else {
+              const h = Math.min(maxMenuHeight, Math.max(80, spaceBelow));
+              menu.style.maxHeight = `${h}px`;
+              menu.style.bottom = 'auto';
+              menu.style.top = `${triggerRect.bottom - popupRect.top + 4}px`;
+            }
+
+            wrapper.classList.add('open');
+            menu.classList.add('open');
+            trigger.setAttribute('aria-expanded', 'true');
+
+            const selectedBtn = menu.querySelector('.media-bar-custom-select-option.selected') || optionButtons[0];
+            if (selectedBtn) {
+              selectedBtn.scrollIntoView({ block: 'nearest' });
+              selectedBtn.focus();
+            }
+          };
+
+          trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (wrapper.classList.contains('open')) {
+              closeAllCustomSelects();
+            } else {
+              openMenu();
+            }
+          });
+
+          trigger.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 13 || e.keyCode === 32) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (wrapper.classList.contains('open')) {
+                closeAllCustomSelects();
+              } else {
+                openMenu();
+              }
+            }
+          });
+
+          select.parentNode.insertBefore(wrapper, select.nextSibling);
+          popup.appendChild(menu);
+        });
+
+        const settingsBody = popup.querySelector('.media-bar-settings-body');
+        if (settingsBody) {
+          settingsBody.addEventListener('scroll', closeAllCustomSelects, { passive: true });
+        }
+      };
+
+      initCustomSelects();
+
       // Close button for mobile & TV accessibility
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
@@ -9114,6 +9312,9 @@
       // Prevent clicks inside popup from bubbling up to document click handlers
       popup.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (!e.target.closest('.media-bar-custom-select') && !e.target.closest('.media-bar-custom-select-menu')) {
+          closeAllCustomSelects();
+        }
       });
 
       // Client tab switcher
@@ -9121,6 +9322,7 @@
       tabButtons.forEach(tBtn => {
         tBtn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeAllCustomSelects();
           tabButtons.forEach(b => b.classList.remove('active'));
           tBtn.classList.add('active');
 
