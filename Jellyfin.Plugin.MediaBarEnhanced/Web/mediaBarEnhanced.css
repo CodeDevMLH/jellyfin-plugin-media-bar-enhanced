@@ -257,7 +257,7 @@ body.dashboardDocument #slides-container {
 
 .pause-button {
   position: absolute;
-  top: 5rem;
+  top: var(--media-bar-controls-top, 5rem);
   right: 0.8rem;
   cursor: pointer;
   color: white;
@@ -277,7 +277,7 @@ body.dashboardDocument #slides-container {
 
 .mute-button {
   position: absolute;
-  top: 5rem;
+  top: var(--media-bar-controls-top, 5rem);
   right: 3.5rem;
   cursor: pointer;
   color: white;
@@ -419,13 +419,13 @@ body.dashboardDocument #slides-container {
 
 /* Jellyfin v12 Desktop Overrides */
 body.jellyfin-v12 .pause-button {
-  top: 4rem;
+  top: var(--media-bar-controls-top, 4rem);
   right: calc(1.2rem + 2.8vw);
   line-height: 1;
 }
 
 body.jellyfin-v12 .mute-button {
-  top: 4rem;
+  top: var(--media-bar-controls-top, 4rem);
   right: calc(4rem + 2.8vw);
   line-height: 1;
 }
@@ -986,25 +986,25 @@ body.media-bar-no-bottom-gradient .gradient-overlay {
 
   /* Position pause/mute buttons below navbar on mobile in all modes */
   .pause-button {
-    top: 115px !important;
+    top: var(--media-bar-controls-top, 115px) !important;
     right: 15px !important;
     opacity: 0.6 !important;
   }
 
   .mute-button {
-    top: 115px !important;
+    top: var(--media-bar-controls-top, 115px) !important;
     right: 55px !important;
     opacity: 0.6 !important;
   }
 
   /* Jellyfin v12 Mobile Overrides */
   body.jellyfin-v12 .pause-button {
-    top: 68px !important;
+    top: var(--media-bar-controls-top, 68px) !important;
     right: 17px !important;
   }
 
   body.jellyfin-v12 .mute-button {
-    top: 68px !important;
+    top: var(--media-bar-controls-top, 68px) !important;
     right: 58px !important;
   }
 
@@ -1654,19 +1654,19 @@ body.media-bar-no-bottom-gradient .gradient-overlay {
 
 @media only screen and (min-width: 2000px) {
   .pause-button {
-    top: 6rem;
+    top: var(--media-bar-controls-top, 6rem);
   }
 
   .mute-button {
-    top: 6rem;
+    top: var(--media-bar-controls-top, 6rem);
   }
 
   body.jellyfin-v12 .pause-button {
-    top: 5.6rem;
+    top: var(--media-bar-controls-top, 5.6rem);
   }
 
   body.jellyfin-v12 .mute-button {
-    top: 5.6rem;
+    top: var(--media-bar-controls-top, 5.6rem);
   }
 }
 
