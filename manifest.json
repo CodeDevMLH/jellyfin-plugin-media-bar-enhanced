@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/CodeDevMLH/jellyfin-plugin-media-bar-enhanced/refs/heads/main/logo.png",
     "versions": [
       {
+        "version": "3.15.0.0",
+        "changelog": "- feat: Add optional 'Pause When Inactive' setting to pause trailers and slides when unfocused or idle\n- fix: Dynamically position pause and mute buttons below the navbar to support top banners (e.g., Jellyfin Enhanced maintenance banner)\n- fix: Prevent slideshow timer from advancing while the Media Bar is hidden off the home page\n- fix: Prevent trailers from starting in the background while the Media Bar is hidden",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/CodeDevMLH/jellyfin-plugin-media-bar-enhanced/releases/download/v3.14.0.0/Jellyfin.Plugin.MediaBarEnhanced_v3.14.0.0.zip",
+        "checksum": "f378c7d5de07b51aa1804e60259796dc",
+        "timestamp": "2026-12-26T00:32:33Z"
+      },
+      {
         "version": "3.14.0.0",
         "changelog": "- feat: Add experimental option to hide YouTube Player UI (play button, title flash, logo) with per-device toggles and configurable scale factors\n- fix: Replace native select dropdowns in client settings modal with custom DOM dropdowns to prevent freezes in Qt6/QtWebEngine clients (Jellyfin Desktop)",
         "targetAbi": "10.11.0.0",
