@@ -4608,7 +4608,7 @@
                   const slide = document.querySelector(`.slide[data-item-id="${itemId}"]`);
                   const isVideoPlayerOpen = document.querySelector('.videoPlayerContainer') || document.querySelector('.youtubePlayerContainer');
 
-                  if (slide && slide.classList.contains('active') && STATE.slideshow.playSignals[itemId] === true && !document.hidden && (!isVideoPlayerOpen || isVideoPlayerOpen.classList.contains('hide'))) {
+                  if (slide && slide.classList.contains('active') && STATE.slideshow.playSignals[itemId] === true && !isPlaybackDeferred() && (!isVideoPlayerOpen || isVideoPlayerOpen.classList.contains('hide'))) {
                     if (typeof event.target.loadVideoById === 'function') {
                       const loadObj = {
                         videoId: videoId,
@@ -5914,8 +5914,8 @@
 
             STATE.slideshow.playSignals[currentItemId] = true;
 
-            if (document.hidden || STATE.slideshow.isScrolledOut) {
-              console.log("🎬 Media Bar:", "Tab is hidden or media bar scrolled out of view, deferring video playback until visible.");
+            if (isPlaybackDeferred()) {
+              console.log("🎬 Media Bar:", "Media bar is not visible, deferring video playback until visible.");
               return;
             }
 
@@ -10146,6 +10146,15 @@
    */
   function isPauseOnHoverEnabled() {
     return MediaBarEnhancedSettingsManager.getSetting('pauseOnHover', CONFIG.pauseOnHover);
+  }
+
+  /**
+   * Whether trailers must not start because nobody can see the media bar
+   * @returns {boolean} True if the tab or the media bar is hidden
+   */
+  function isPlaybackDeferred() {
+    const container = document.getElementById("slides-container");
+    return document.hidden || STATE.slideshow.isScrolledOut || !container || container.style.display === "none";
   }
 
   /**
