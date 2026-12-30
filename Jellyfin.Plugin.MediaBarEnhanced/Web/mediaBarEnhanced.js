@@ -124,6 +124,7 @@
     randomizeBackdrops: false,
     pauseOnExternalPlayback: false,
     pauseWhenScrolledOutOfView: false,
+    pauseWhenInactive: false,
     showPoster: false,
     textScale: 100,
     useRecommendations: false,
@@ -229,6 +230,8 @@
       pauseOnExternalPlaybackDesc: 'Pause slideshow and trailers when casting or playing media externally (e.g. MPV Shim, Chromecast).',
       pauseWhenScrolledOutOfViewLabel: 'Pause When Scrolled Out of View',
       pauseWhenScrolledOutOfViewDesc: 'Automatically pause trailer playback and slide rotation when scrolling down past the Media Bar.',
+      pauseWhenInactiveLabel: 'Pause When Inactive',
+      pauseWhenInactiveDesc: 'Pause trailers and slide rotation when the window has been unfocused for 30 seconds or there was no input for 5 minutes.',
       showPosterLabel: 'Show Movie / Series Poster',
       showPosterDesc: 'Display the item\'s primary poster artwork inside the Media Bar slide.',
       toastMuted: 'Muted',
@@ -332,6 +335,8 @@
       pauseOnExternalPlaybackDesc: 'Slideshow und Trailer pausieren, wenn Medien extern wiedergegeben werden (z. B. MPV Shim, Cast).',
       pauseWhenScrolledOutOfViewLabel: 'Beim Wegscrollen pausieren',
       pauseWhenScrolledOutOfViewDesc: 'Trailer und Slideshow automatisch pausieren, wenn die Media Bar aus dem Sichtfeld gescrollt wird.',
+      pauseWhenInactiveLabel: 'Bei Inaktivität pausieren',
+      pauseWhenInactiveDesc: 'Trailer und Slideshow pausieren, wenn das Fenster 30 Sekunden nicht im Fokus war oder 5 Minuten keine Eingabe erfolgte.',
       showPosterLabel: 'Film-/Serien-Poster anzeigen',
       showPosterDesc: 'Zeigt das Hauptposter (Cover) des Titels direkt in der Media Bar an.',
       toastMuted: 'Stumm geschaltet',
@@ -435,6 +440,8 @@
       pauseOnExternalPlaybackDesc: 'Pausa la presentación y los tráilers al transmitir contenido a un reproductor externo (p. ej. MPV Shim, Chromecast).',
       pauseWhenScrolledOutOfViewLabel: 'Pausar al desplazarse fuera de vista',
       pauseWhenScrolledOutOfViewDesc: 'Pausa automáticamente los tráilers y la presentación al desplazarse por debajo de la barra multimedia.',
+      pauseWhenInactiveLabel: 'Pausar en inactividad',
+      pauseWhenInactiveDesc: 'Pausa los tráilers y la presentación cuando la ventana lleva 30 segundos sin foco o no hay actividad durante 5 minutos.',
       showPosterLabel: 'Mostrar póster',
       showPosterDesc: 'Muestra el póster principal de la película o serie en la barra multimedia.',
       toastMuted: 'Silenciado',
@@ -538,6 +545,8 @@
       pauseOnExternalPlaybackDesc: 'Suspend le diaporama et les bandes-annonces lors d\'une diffusion vers un lecteur externe (ex. MPV Shim, Chromecast).',
       pauseWhenScrolledOutOfViewLabel: 'Pause hors de l\'écran',
       pauseWhenScrolledOutOfViewDesc: 'Met automatiquement en pause les bandes-annonces et le diaporama lors du défilement vers le bas.',
+      pauseWhenInactiveLabel: 'Pause en cas d\'inactivité',
+      pauseWhenInactiveDesc: 'Met en pause les bandes-annonces et le diaporama si la fenêtre n\'a plus le focus depuis 30 secondes ou sans activité pendant 5 minutes.',
       showPosterLabel: 'Afficher l\'affiche',
       showPosterDesc: 'Affiche la jaquette principale du film ou de la série dans la barre multimédia.',
       toastMuted: 'Muet',
@@ -641,6 +650,8 @@
       pauseOnExternalPlaybackDesc: 'Mette in pausa la presentazione e i trailer durante la trasmissione su un lettore esterno (es. MPV Shim, Chromecast).',
       pauseWhenScrolledOutOfViewLabel: 'Pausa fuori schermo',
       pauseWhenScrolledOutOfViewDesc: 'Mette automaticamente in pausa i trailer e la presentazione quando si scorre oltre la barra multimediale.',
+      pauseWhenInactiveLabel: 'Pausa in caso di inattività',
+      pauseWhenInactiveDesc: 'Mette in pausa i trailer e la presentazione quando la finestra non è attiva da 30 secondi o non ci sono input per 5 minuti.',
       showPosterLabel: 'Mostra locandina',
       showPosterDesc: 'Mostra la locandina principale del film o della serie nella barra multimediale.',
       toastMuted: 'Disattivato',
@@ -4610,7 +4621,7 @@
                   const slide = document.querySelector(`.slide[data-item-id="${itemId}"]`);
                   const isVideoPlayerOpen = document.querySelector('.videoPlayerContainer') || document.querySelector('.youtubePlayerContainer');
 
-                  if (slide && slide.classList.contains('active') && STATE.slideshow.playSignals[itemId] === true && !document.hidden && (!isVideoPlayerOpen || isVideoPlayerOpen.classList.contains('hide'))) {
+                  if (slide && slide.classList.contains('active') && STATE.slideshow.playSignals[itemId] === true && !isPlaybackDeferred() && (!isVideoPlayerOpen || isVideoPlayerOpen.classList.contains('hide'))) {
                     if (typeof event.target.loadVideoById === 'function') {
                       const loadObj = {
                         videoId: videoId,
@@ -5916,8 +5927,8 @@
 
             STATE.slideshow.playSignals[currentItemId] = true;
 
-            if (document.hidden || STATE.slideshow.isScrolledOut) {
-              console.log("🎬 Media Bar:", "Tab is hidden or media bar scrolled out of view, deferring video playback until visible.");
+            if (isPlaybackDeferred()) {
+              console.log("🎬 Media Bar:", "Media bar is not visible, deferring video playback until visible.");
               return;
             }
 
@@ -8825,6 +8836,7 @@
         { key: 'pauseOnHover', label: t.pauseOnHoverLabel || 'Pause Slideshow On Hover', description: t.pauseOnHoverDesc || 'Pause slide rotation while the mouse cursor is over the media bar.', default: CONFIG.pauseOnHover },
         { key: 'pauseOnExternalPlayback', label: t.pauseOnExternalPlaybackLabel || 'Pause on External Playback', description: t.pauseOnExternalPlaybackDesc || 'Pause slideshow and trailers when casting or playing media externally (e.g. MPV Shim, Chromecast).', default: CONFIG.pauseOnExternalPlayback },
         { key: 'pauseWhenScrolledOutOfView', label: t.pauseWhenScrolledOutOfViewLabel || 'Pause When Scrolled Out of View', description: t.pauseWhenScrolledOutOfViewDesc || 'Automatically pause trailer playback and slide rotation when scrolling down past the Media Bar.', default: CONFIG.pauseWhenScrolledOutOfView },
+        { key: 'pauseWhenInactive', label: t.pauseWhenInactiveLabel || 'Pause When Inactive', description: t.pauseWhenInactiveDesc || 'Pause trailers and slide rotation when the window has been unfocused for 30 seconds or there was no input for 5 minutes.', default: CONFIG.pauseWhenInactive },
         { key: 'onlyLocalTrailers', label: t.onlyLocalTrailersLabel || 'Only Play Local Trailers', description: t.onlyLocalTrailersDesc || 'Do not play remote (YouTube) trailers.', default: CONFIG.onlyLocalTrailers },
         { key: 'trailerButton', label: t.trailerButtonLabel, description: t.trailerButtonDesc, default: CONFIG.showTrailerButton },
         { key: 'mobileVideo', label: t.mobileVideoLabel, description: t.mobileVideoDesc, default: CONFIG.enableMobileVideo },
@@ -10151,14 +10163,38 @@
   }
 
   /**
-   * Initialize page visibility handling to pause when tab is inactive
+   * Whether trailers must not start because nobody can see the media bar
+   * @returns {boolean} True if the tab or the media bar is hidden
+   */
+  function isPlaybackDeferred() {
+    const container = document.getElementById("slides-container");
+    return document.hidden || STATE.slideshow.isTabHidden || STATE.slideshow.isScrolledOut || !container || container.style.display === "none";
+  }
+
+  /**
+   * Initialize page visibility handling to pause when the tab is hidden or,
+   * if enabled in settings, the window is unfocused or idle
    */
   const initPageVisibilityHandler = () => {
+    const UNFOCUSED_MS = 30 * 1000;
+    const IDLE_MS = 5 * 60 * 1000;
     let wasVideoPlayingBeforeHide = false;
+    let lastFocus = Date.now();
+    let lastInput = Date.now();
 
-    document.addEventListener("visibilitychange", () => {
-      STATE.slideshow.isTabHidden = document.hidden;
-      if (document.hidden) {
+    const isInactive = () => {
+      const now = Date.now();
+      // Unlike the window blur event, hasFocus() stays true while the YouTube iframe has focus
+      if (document.hasFocus()) lastFocus = now;
+      return MediaBarEnhancedSettingsManager.getSetting('pauseWhenInactive', CONFIG.pauseWhenInactive) &&
+        (now - lastFocus > UNFOCUSED_MS || now - lastInput > IDLE_MS);
+    };
+
+    const update = () => {
+      const isHidden = document.hidden || isInactive();
+      if (isHidden === STATE.slideshow.isTabHidden) return;
+      STATE.slideshow.isTabHidden = isHidden;
+      if (isHidden) {
         console.log("🎬 Media Bar:", "Tab inactive - pausing slideshow and videos");
         STATE.slideshow.isHoverPaused = false;
         wasVideoPlayingBeforeHide = STATE.slideshow.isVideoPlaying;
@@ -10194,7 +10230,16 @@
           wasVideoPlayingBeforeHide = false;
         }
       }
+    };
+
+    document.addEventListener("visibilitychange", update);
+    ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'focus'].forEach((evt) => {
+      window.addEventListener(evt, () => {
+        lastInput = Date.now();
+        if (STATE.slideshow.isTabHidden) update();
+      }, { passive: true, capture: true });
     });
+    setInterval(update, 2000);
   };
 
   /**

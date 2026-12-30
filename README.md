@@ -211,6 +211,7 @@ Configure the plugin via **Dashboard** > **Plugins** > **Media Bar Enhanced**.
 *   **Enable Video Backdrops**: Dynamically plays trailers in the background.
 *   **Split-Screen Trailer View**: Plays backdrop trailers in a split-screen layout on the right with a smooth fade into the center, keeping fanart and metadata card visible on the left (paradox27 style).
 *   **Pause Slideshow On Hover**: Pauses slide rotation timer and progress bar while hovering over the Media Bar with the mouse.
+*   **Pause When Inactive**: Pauses trailers and slide rotation when the window has been unfocused for 30 seconds or there was no input for 5 minutes.
 *   **Sync Page Backdrop**: Mirrors the active slide background image into Jellyfin's page background.
 *   **Enable Bottom Gradient**: Smoothly fades the bottom edge of the media bar into Jellyfin's content. Can be disabled for clean compatibility with custom themes and skins (e.g. ElegantFin).
 *   **Wait For Trailer To End**: Prevents slide transition until the video finishes.

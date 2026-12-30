@@ -500,6 +500,15 @@
                                     </div>
                                     <div class="checkboxContainer checkboxContainer-withDescription">
                                         <label>
+                                            <input is="emby-checkbox" type="checkbox" id="PauseWhenInactive"
+                                                name="PauseWhenInactive" />
+                                            <span>Pause When Inactive</span>
+                                        </label>
+                                        <div class="fieldDescription">Pause trailers and slide rotation when the window
+                                            has been unfocused for 30 seconds or there was no input for 5 minutes.</div>
+                                    </div>
+                                    <div class="checkboxContainer checkboxContainer-withDescription">
+                                        <label>
                                             <input is="emby-checkbox" type="checkbox" id="ShowPoster"
                                                 name="ShowPoster" />
                                             <span>Show Movie / Series Poster</span>
@@ -1634,7 +1643,7 @@
                             'MaxItems', 'PreloadCount', 'FadeTransitionDuration', 'MaxPaginationDots',
                             'SlideAnimationEnabled', 'EnableVideoBackdrop', 'UseSponsorBlock', 'SponsorBlockCategories',
                             'WaitForTrailerToEnd', 'StartMuted', 'HoverAudioFade', 'FullWidthVideo', 'EnableSplitScreenTrailer', 'PauseOnHover',
-                            'PauseOnExternalPlayback', 'PauseWhenScrolledOutOfView', 'ShowPoster', 'TextScale', 'EnableMobileVideo',
+                            'PauseOnExternalPlayback', 'PauseWhenScrolledOutOfView', 'PauseWhenInactive', 'ShowPoster', 'TextScale', 'EnableMobileVideo',
                             'ShowTrailerButton', 'AlwaysShowArrows', 'EnableKeyboardControls',
                             'EnableCustomMediaIds', 'CustomMediaIds', 'EnableLoadingScreen',
                             'EnableSeasonalContent', 'EnableClientSideSettings', 'SortBy', 'SortOrder',
@@ -2070,7 +2079,7 @@
                         'MaxItems', 'PreloadCount', 'FadeTransitionDuration', 'MaxPaginationDots',
                         'SlideAnimationEnabled', 'EnableVideoBackdrop', 'UseSponsorBlock', 'SponsorBlockCategories',
                         'WaitForTrailerToEnd', 'StartMuted', 'HoverAudioFade', 'FullWidthVideo', 'EnableSplitScreenTrailer', 'PauseOnHover',
-                        'PauseOnExternalPlayback', 'PauseWhenScrolledOutOfView', 'ShowPoster', 'TextScale', 'EnableMobileVideo',
+                        'PauseOnExternalPlayback', 'PauseWhenScrolledOutOfView', 'PauseWhenInactive', 'ShowPoster', 'TextScale', 'EnableMobileVideo',
                         'ShowTrailerButton', 'AlwaysShowArrows', 'EnableKeyboardControls',
                         'EnableCustomMediaIds', 'CustomMediaIds', 'EnableLoadingScreen',
                         'EnableSeasonalContent', 'EnableClientSideSettings', 'SortBy', 'SortOrder',
