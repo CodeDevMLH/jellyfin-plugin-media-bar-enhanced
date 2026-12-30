@@ -3854,6 +3854,8 @@
      * @returns {SlideTimer} This instance for chaining
      */
     next() {
+      if (!VisibilityObserver.wasVisible) return this.stop();
+
       if (typeof SlideshowManager !== 'undefined' && SlideshowManager.nextSlide) {
         SlideshowManager.nextSlide();
       } else if (typeof this.callback === 'function') {
@@ -7937,7 +7939,7 @@
         await this.updateCurrentSlide(0);
 
         STATE.slideshow.slideInterval = new SlideTimer(() => {
-          if (STATE.slideshow.isPaused || STATE.slideshow.isHoverPaused || STATE.slideshow.isTabHidden || STATE.slideshow.isScrolledOut || STATE.slideshow.isRemotePlaying) return;
+          if (STATE.slideshow.isPaused || STATE.slideshow.isHoverPaused || STATE.slideshow.isTabHidden || STATE.slideshow.isScrolledOut || STATE.slideshow.isRemotePlaying || !VisibilityObserver.wasVisible) return;
 
           if (getEffectiveWaitForTrailer()) {
             const activeSlide = document.querySelector('.slide.active');
