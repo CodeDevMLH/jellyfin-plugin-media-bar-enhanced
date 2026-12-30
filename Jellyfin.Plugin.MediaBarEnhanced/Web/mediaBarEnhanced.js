@@ -3997,6 +3997,10 @@
         STATE.slideshow.isScrolledOut = false;
         STATE.slideshow.isRemotePlaying = isRemotePlaying;
 
+        if (typeof updateControlsTopOffset === 'function') {
+          requestAnimationFrame(updateControlsTopOffset);
+        }
+
         this.wasRemotePlaying = isRemotePlaying;
         if (isRemotePlaying) {
           if (STATE.slideshow.slideInterval) {
@@ -10307,6 +10311,114 @@
   };
 
   /**
+   * Dynamically positions pause/mute buttons below the actual navbar bottom
+   * so banners injected above the navbar (e.g. by Jellyfin Enhanced) push them down.
+   */
+  let updateControlsTopOffset = null;
+  const initControlsTopOffsetObserver = () => {
+    const container = document.getElementById("slides-container");
+    if (!container) return;
+
+    let rafPending = false;
+    let observedHeader = null;
+    let headerResizeObserver = null;
+    let headerAttrObserver = null;
+
+    const findHeader = () => {
+      const candidates = document.querySelectorAll('.skinHeader, header.MuiAppBar-root, .MuiAppBar-root');
+      for (const el of candidates) {
+        if (!el || el.classList.contains('hide')) continue;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.height > 0) return el;
+      }
+      return null;
+    };
+
+    const computeAndApply = () => {
+      rafPending = false;
+      const cont = document.getElementById("slides-container");
+      if (!cont || cont.style.display === 'none' || cont.classList.contains('media-bar-hidden')) return;
+
+      const contRect = cont.getBoundingClientRect();
+      if (contRect.height <= 0) return;
+
+      const header = findHeader();
+      if (!header) {
+        cont.style.removeProperty('--media-bar-controls-top');
+        return;
+      }
+
+      if (header !== observedHeader) {
+        observedHeader = header;
+        if (headerResizeObserver) headerResizeObserver.disconnect();
+        if (headerAttrObserver) headerAttrObserver.disconnect();
+
+        if (typeof ResizeObserver !== 'undefined') {
+          headerResizeObserver = new ResizeObserver(scheduleUpdate);
+          headerResizeObserver.observe(header);
+        }
+        headerAttrObserver = new MutationObserver(scheduleUpdate);
+        headerAttrObserver.observe(header, { attributes: true, attributeFilter: ['style', 'class'] });
+      }
+
+      const headerRect = header.getBoundingClientRect();
+      if (headerRect.height <= 0) {
+        cont.style.removeProperty('--media-bar-controls-top');
+        return;
+      }
+
+      const headerPos = getComputedStyle(header).position;
+      if (headerPos === 'sticky' && window.scrollY > 10) {
+        return;
+      }
+
+      const headerBottomAtTop = (headerPos === 'fixed' || headerPos === 'sticky')
+        ? headerRect.bottom
+        : (headerRect.bottom + window.scrollY);
+      const containerTopAtTop = contRect.top + window.scrollY;
+      const relativeHeaderBottom = Math.max(0, headerBottomAtTop - containerTopAtTop);
+      const gapPx = window.innerWidth >= 2000 ? 18 : 12;
+      const computedTop = Math.round(relativeHeaderBottom + gapPx);
+
+      if (computedTop >= 12 && computedTop <= Math.min(350, contRect.height * 0.45)) {
+        cont.style.setProperty('--media-bar-controls-top', `${computedTop}px`);
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(computeAndApply);
+    };
+
+    const scheduleDelayedUpdate = () => {
+      scheduleUpdate();
+      // Catch plugins (e.g. Jellyfin Enhanced maintenance banner) that inject a <style> tag on the next rAF
+      requestAnimationFrame(() => requestAnimationFrame(computeAndApply));
+    };
+
+    updateControlsTopOffset = scheduleDelayedUpdate;
+
+    // Watch direct body children (e.g. banners inserted above the navbar) and <head> style tags (e.g. je-maintenance-banner-style)
+    const bodyObserver = new MutationObserver(scheduleDelayedUpdate);
+    bodyObserver.observe(document.body, { childList: true });
+
+    if (document.head) {
+      const headObserver = new MutationObserver(scheduleDelayedUpdate);
+      headObserver.observe(document.head, { childList: true });
+    }
+
+    window.addEventListener('resize', scheduleDelayedUpdate, { passive: true });
+
+    // Initial pass + delayed passes for late-injected banners
+    scheduleDelayedUpdate();
+    setTimeout(scheduleDelayedUpdate, 300);
+    setTimeout(scheduleDelayedUpdate, 1200);
+  };
+
+  /**
    * Initialize the slideshow
    */
   const slidesInit = async () => {
@@ -10547,6 +10659,8 @@
       initPageVisibilityHandler();
 
       initScrollPauseObserver();
+
+      initControlsTopOffsetObserver();
 
       console.log("🎬 Media Bar:", "Enhanced Jellyfin Slideshow initialized successfully");
     } catch (error) {
